@@ -34,7 +34,7 @@ select{background:var(--bg);border:1px solid var(--line);border-radius:8px;paddi
 .bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
 #status{font-size:12.5px;color:var(--mut);min-height:1.2em}
 label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
-#cap{position:absolute;z-index:600;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px 11px;font-size:14px;display:none}
+#cap{position:absolute;z-index:600;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px 11px;font-size:14px;display:none;align-items:center;gap:8px}#cap #capTx{flex:1}#cap button{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#fff3;color:#fff;font-size:15px;cursor:pointer}
 #cap .lg{font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
 #toast{position:absolute;z-index:650;left:50%;top:56px;transform:translateX(-50%);background:var(--acc2);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;display:none;max-width:92%;text-align:center}
 #card{position:fixed;inset:0;z-index:3000;background:#0007;display:none;align-items:flex-end;justify-content:center}
@@ -47,6 +47,13 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
 .sb{padding:12px 16px;display:grid;gap:10px}
 .hl{display:flex;flex-wrap:wrap;gap:6px}.hl span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
 .txt{color:var(--ink)}
+#adm{position:fixed;inset:0;z-index:2900;background:#0007;display:none;align-items:flex-end;justify-content:center}#adm.show{display:flex}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:14px}.chips button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.pl{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;display:grid;gap:4px}.pl.sp{border-color:#d4a017;background:linear-gradient(0deg,#d4a01712,#d4a01712)}
+.pl .t{display:flex;gap:8px;align-items:baseline;justify-content:space-between}.pl .t b{font-size:15px}.pl .m{font-size:12.5px;color:var(--mut)}
+.badge{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#d4a017;color:#000;white-space:nowrap}
+.pl .acts{display:flex;gap:8px;flex-wrap:wrap}.pl .acts a,.pl .acts button{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 9px;background:transparent;color:var(--ink);text-decoration:none;cursor:pointer}
+.amk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:#fff;border:3px solid var(--c);box-shadow:0 1px 4px #0006}.amk.sp{box-shadow:0 0 0 3px #d4a017,0 1px 4px #0006}
 .hero{background-size:cover;background-position:center}
 .hero.ph-on::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 40%,#000a)}
 .hero h2,.hero .gl,.hero .ph{z-index:1}
@@ -73,7 +80,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
     <h1>Tour a pie <small>v2.0 · prototipo</small></h1>
     <select id="tourSel" aria-label="Ruta"></select>
   </header>
-  <div id="map"><div id="toast"></div><div id="cap"></div></div>
+  <div id="map"><div id="toast"></div><div id="cap"><span id="capTx"></span><button id="capPause" aria-label="Pausa">⏸</button><button id="capStop" aria-label="Detener">■</button></div></div>
   <div id="panel">
     <div class="row">
       <div class="seg" id="verSeg"><button data-v="c">Corta</button><button data-v="m" class="on">Media</button><button data-v="l">Larga</button></div>
@@ -90,12 +97,26 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
       <button class="btn" id="startBtn">Iniciar tour</button>
       <button class="btn ghost" id="playBtn" disabled>▶ Escuchar parada</button>
       <button class="btn ghost" id="listBtn">Paradas</button>
+      <button class="btn ghost" id="admBtn">＋ Además</button>
       <label class="tg"><input type="checkbox" id="autoChk" checked> Narración automática</label>
     </div>
     <div id="list"></div>
   </div>
 </div>
 
+<div id="adm" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sb">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">＋ Además</h3><button class="btn ghost" id="admClose">Cerrar</button></div>
+      <div class="chips" id="admCats"></div>
+      <label class="tg"><input type="checkbox" id="nearChk"> Mencionar «Cerca de aquí» en el audio al llegar a cada parada</label>
+      <div id="admRef" class="src"></div>
+      <div id="admList"></div>
+      <details class="src" id="admStats"><summary>Panel del anunciante (demo)</summary><div id="admStatsBody"></div></details>
+      <div class="src">Los lugares sin etiqueta son recomendaciones orgánicas reales, verificadas en fuentes públicas. Los espacios «Patrocinado · demo» son ejemplos para mostrar a negocios: no son negocios reales.</div>
+    </div>
+  </div>
+</div>
 <div id="card" role="dialog" aria-modal="true">
   <div class="sheet">
     <div class="hero"><span class="ph" id="cPh">Cargando fotos…</span><span class="gl" id="cGl"></span><h2 id="cTt"></h2></div>
@@ -108,6 +129,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
       <div class="src" id="cSr"></div>
       <div class="row">
         <button class="btn" id="cPlay">▶ Escuchar</button>
+        <button class="btn ghost" id="cPause" disabled>⏸ Pausa</button>
         <button class="btn ghost" id="cStop">■ Detener</button>
         <button class="btn ghost" id="cClose">Seguir caminando</button>
       </div>
@@ -509,7 +531,52 @@ const EXTRA={
 const O2={"Plaza Guadalajara y Palacio Municipal": {"es": "Si el Palacio Municipal está abierto, entra: sobre la escalera, el pintor tapatío Gabriel Flores plasmó la historia de la fundación de Guadalajara.", "en": "If City Hall is open, step inside: above the staircase, Guadalajara-born painter Gabriel Flores depicted the story of the city's founding."}, "Rotonda de los Jaliscienses Ilustres": {"es": "Asómate entre las columnas para ver los nichos. Luego recorre el jardín: hay estatuas de bronce de figuras como Juan José Arreola, Luis Barragán y María Izquierdo.", "en": "Peek between the columns to see the niches. Then walk around the garden: there are bronze statues of figures such as Juan José Arreola, Luis Barragán and María Izquierdo."}, "Catedral de Guadalajara": {"es": "Dentro, cerca de una de las entradas, una urna guarda la reliquia de Santa Inocencia, muy venerada en la ciudad. En la sacristía se conserva una pintura atribuida al español Bartolomé Esteban Murillo.", "en": "Inside, near one of the entrances, a glass case holds the relic of Saint Inocencia, deeply venerated in the city. The sacristy keeps a painting attributed to the Spanish master Bartolomé Esteban Murillo."}, "Plaza de Armas y su kiosco": {"es": "Fíjate en que cada cariátide toca un instrumento distinto. Desde aquí tienes frente a frente el poder religioso, la catedral, y el civil, el Palacio de Gobierno.", "en": "Notice that each caryatid plays a different instrument. From here you have religious power, the cathedral, and civil power, the Government Palace, face to face."}, "Palacio de Gobierno": {"es": "A los pies de Hidalgo, las masas luchan contra el fascismo y el comunismo, los grandes enemigos que Orozco veía en su época. En el antiguo salón del Congreso hay otro mural suyo con Hidalgo y Benito Juárez.", "en": "At Hidalgo's feet, the masses struggle against fascism and communism, the great foes Orozco saw in his time. In the former Congress Hall there is another of his murals with Hidalgo and Benito Juárez."}, "Museo Regional de Guadalajara": {"es": "Si entras, recorre el patio central y su escalera. El mamut se encontró en la región en 1962.", "en": "If you go in, walk through the central courtyard and up its staircase. The mammoth was found in the region in 1962."}, "Teatro Degollado": {"es": "La leyenda bajo el frontón dice: «Que nunca llegue el rumor de la discordia». El relieve es obra de Benito Castañeda y lo sostienen dieciséis columnas corintias. Si puedes entrar, busca en la bóveda a Dante y a los personajes del Canto cuarto.", "en": "The inscription under the pediment reads: “May the sound of discord never arrive.” The relief is by Benito Castañeda, held up by sixteen Corinthian columns. If you can go inside, look for Dante and the figures of the fourth Canto on the ceiling."}, "Hospicio Cabañas": {"es": "El conjunto ocupa más de dos hectáreas y tiene veintitrés patios; recorre algunos antes de llegar a la capilla. Por sus murales, a la capilla se le conoce como la Capilla Sixtina de América.", "en": "The complex covers more than two hectares and has twenty-three courtyards; wander through a few before reaching the chapel. Because of its murals, the chapel is known as the Sistine Chapel of the Americas."}, "Mercado Libertad (San Juan de Dios)": {"es": "El gran volumen descansa sobre muy pocos apoyos: sube a los pisos altos para verlo completo.", "en": "The vast space rests on very few supports: go up to the higher floors to take it all in."}, "Casa Municipal (Obecní dům)": {"es": "Dentro, Alfons Mucha decoró la Sala del Alcalde, y la Sala Smetana, de unas mil doscientas butacas, es la mayor sala de conciertos de la ciudad.", "en": "Inside, Alfons Mucha decorated the Mayor's Hall, and Smetana Hall, with about twelve hundred seats, is the city's largest concert hall."}, "Torre de la Pólvora": {"es": "Su decoración imita a la Torre del Puente de la Ciudad Vieja, obra de Peter Parler, que verás al final del recorrido. Desde aquí empieza la Ruta Real hacia el Castillo.", "en": "Its decoration imitates the Old Town Bridge Tower by Peter Parler, which you will see at the end of the walk. The Royal Route to the Castle starts here."}, "Iglesia de Nuestra Señora de Týn": {"es": "La iglesia queda medio oculta detrás de la Escuela de Týn, de cuatro pisos. Dentro, la lápida de Brahe, con su efigie, está detrás del púlpito principal.", "en": "The church is half hidden behind the four-story Týn School. Inside, Brahe's tombstone, with his effigy, is behind the main pulpit."}, "Plaza de la Ciudad Vieja y monumento a Jan Hus": {"es": "Las cruces recuerdan a los veintisiete nobles checos decapitados aquí en 1621. En el pavimento también está marcado el meridiano de Praga.", "en": "The crosses commemorate the twenty-seven Czech noblemen beheaded here in 1621. The Prague meridian is also marked in the pavement."}, "Iglesia de San Nicolás (Ciudad Vieja)": {"es": "Su fachada blanca está llena de movimiento. El Palacio Kinský tiene la fachada rococó más fina de Praga, terminada en 1765 por el mismo arquitecto.", "en": "Its white façade is full of movement. The Kinský Palace has Prague's finest Rococo façade, completed in 1765 by the same architect."}, "Reloj astronómico (Orloj)": {"es": "A la hora en punto, la Muerte toca la campana y gira su reloj de arena mientras los doce apóstoles desfilan por las ventanas. La Vanidad lleva un espejo y la Avaricia, una bolsa de dinero.", "en": "On the hour, Death rings its bell and turns its hourglass while the twelve Apostles parade past the windows. Vanity holds a mirror and Greed, a money bag."}, "Clementinum": {"es": "Con visita guiada se ve la Biblioteca Barroca, con frescos de Josef Hiebel, globos antiguos y más de veintisiete mil volúmenes. La torre se terminó en 1722.", "en": "A guided tour shows the Baroque Library, with frescoes by Josef Hiebel, historic globes and more than twenty-seven thousand volumes. The tower was completed in 1722."}, "Torre del Puente de la Ciudad Vieja": {"es": "San Vito es el patrón del puente. Por encima de las figuras sentadas están San Procopio y San Segismundo.", "en": "Saint Vitus is the bridge's patron. Above the seated figures are Saint Procopius and Saint Sigismund."}, "Estatua de San Juan Nepomuceno": {"es": "Está más o menos a la mitad del puente, del lado norte.", "en": "It stands roughly halfway across the bridge, on the north side."}};
 /* fotos verificadas en Wikimedia Commons (licencias libres) */
 const FOTOS={"Plaza Guadalajara y Palacio Municipal": ["Guadalajara, Jalisco, Mexico (2021) - 072.jpg", "Palacio Municipal de Guadalajara 2 (cropped).jpg"], "Rotonda de los Jaliscienses Ilustres": ["Guadalajara México Rotonda Hombres Jalicienses Ilustres noche.jpg"], "Catedral de Guadalajara": ["Catedral Guadalajra IMG 20211017 194154.jpg"], "Plaza de Armas y su kiosco": ["Guadalajara, Jalisco, Mexico (2021) - 003.jpg"], "Palacio de Gobierno": ["Palacio de Gobierno Jalisco.jpg"], "Museo Regional de Guadalajara": ["Guadalajara, Jalisco, Mexico (2021) - 206.jpg"], "Teatro Degollado": ["Guadalajara, Jalisco, México 23.0.jpg"], "Inmolación de Quetzalcóatl": ["FotoCH 17.JPG"], "Hospicio Cabañas": ["Hospicio Cabañas, Guadalajara, Jalisco - 14.jpg"], "Mercado Libertad (San Juan de Dios)": ["Guadalajara-mercado.jpeg"], "Templo de San Juan de Dios y Plaza de los Mariachis": ["Plaza de los Mariachis 2013.jpg"], "Casa Municipal (Obecní dům)": ["Jugendstil Prag Gemeindehaus 1.jpg"], "Torre de la Pólvora": ["Prag Pulverturm.jpg"], "Carolinum (Universidad Carolina)": ["Praha Karolinum výklenek 1.jpg"], "Teatro de los Estados": ["Stavovské divadlo vstup 2.jpg"], "Iglesia de Nuestra Señora de Týn": ["Prague 07-2016 View from Old Town Hall Tower img2.jpg"], "Plaza de la Ciudad Vieja y monumento a Jan Hus": ["JanHusMonumentPragueOTS.jpg", "Prague 07-2016 View from Old Town Hall Tower img3.jpg"], "Iglesia de San Nicolás (Ciudad Vieja)": ["Prague 07-2016 Old Town Square img1.jpg"], "Reloj astronómico (Orloj)": ["Astronomical Clock (8341899828).jpg"], "Clementinum": ["Klementinum z Mariánského nám 4.jpg"], "Torre del Puente de la Ciudad Vieja": ["Karlův most věž.jpg"], "Puente de Carlos": ["Prague 07-2016 view from Lesser Town Tower of Charles Bridge img3.jpg"], "Estatua de San Juan Nepomuceno": ["Jan Nepomucky.jpg"]};
-for(const k in TOURS)TOURS[k].pois.forEach(p=>{Object.assign(p,EXTRA[p.n.es]||{});p.f=FOTOS[p.n.es]||[];if(O2[p.n.es])p.o=O2[p.n.es]});
+const FOTOS2={"Plaza Guadalajara y Palacio Municipal": ["Plaza Guadalajara, GDL JAL.jpg", "Guadalajara, Jalisco, Mexico (2021) - 077.jpg", "Sobrevuelo nocturno con dron del Centro Histórico de Guadalajara 05.jpg"], "Rotonda de los Jaliscienses Ilustres": ["La Rotonda de los Jaliscienses Ilustres.jpg", "Rotonda de los Jalisciences Ilustres y estatuas.jpg", "Media rotonda, dos torres.JPG"], "Catedral de Guadalajara": ["Atardecer en Catedral de Guadalajara.jpg", "Vista posterior de la Catedral de Guadalajara.jpg", "Arquitectura gótica. Catedral de Guadalajara.jpg", "Cathedral of Guadalajara in the late 19th century.jpg"], "Plaza de Armas y su kiosco": ["Catedral de Guadalajara y kiosko.jpg", "Catedral y kiosco.jpg", "Plaza de Armas and cathedral, Guadalajara in the late 19th century.jpg"], "Palacio de Gobierno": ["Fachada del palacio de gobierno.JPG", "Estatuas de Palacio de Gobierno.jpg", "Governor's palace, Guadalajara in the late 19th century.jpg"], "Museo Regional de Guadalajara": ["Fachada del Museo Regional de Guadalajara, Jal., Méx. 01 (cropped).JPG", "ColumbianMammothGDL1.JPG", "Fósil de Mamut.jpg"], "Teatro Degollado": ["Degollado theater (48841661923).jpg", "Detalles del frontón del Teatro Degollado 01.JPG", "Columnas del Teatro.JPG", "Costado Poniente del Teatro Degollado.jpg"], "Inmolación de Quetzalcóatl": ["Fuente Quetzalcóatl.JPG", "GDLStatueQuetzalcoatl.JPG", "Guadalajara, Jalisco, Mexico (2021) - 390.jpg", "Plaza Tapatía.jpg"], "Hospicio Cabañas": ["Arcos en el Hospicio Cabañas - panoramio.jpg", "CabañasHallwayGDL.JPG", "El Cabañas ilumina la noche tapatía.JPG", "Edificio Hospicio Cabañas.jpg"], "Mercado Libertad (San Juan de Dios)": ["Mercado Libertad Guadalajara interior panorama shot.jpg", "Interior del Mercado San Juan de Dios.jpg", "GDL San Juan de Dios frutas.jpg", "Mercado San Juan de Dios, Guadalajara, Jalisco, México.jpg"], "Casa Municipal (Obecní dům)": ["141 Obecní Dům (Casa Municipal), Náměstí Republiky.jpg", "Casa municipal, Praga, República Checa, 2022-07-02, DD 09.jpg", "Czech-03720 - Municipal House (32977080706).jpg"], "Torre de la Pólvora": ["116 Prašná Brána (torre de la Pólvora).jpg", "122 Torre de la Pólvora i Casa Municipal.jpg", "115 Celetná Ulice, al fons la torre de la Pólvora.jpg"], "Teatro de los Estados": ["158 Stavovské Divadlo (Teatre dels Estats), façana principal.jpg", "Estates Theatre, Prague.jpg", "Divadlo Stavovské (Staré Město), tympanon.JPG"], "Plaza de la Ciudad Vieja y monumento a Jan Hus": ["046 Staroměstské Náměstí, monument a Jan Hus.jpg", "045 Staroměstské Náměstí, monument a Jan Hus i Sant Nicolau.jpg"], "Iglesia de San Nicolás (Ciudad Vieja)": ["Church of Saint Nicholas in Old Town, Prague - south facade.jpg", "Church of Saint Nicholas in Old Town, Prague 01.jpg"], "Reloj astronómico (Orloj)": ["150915 Prager Rathausuhr.jpg", "028 Ajuntament de la Ciutat Vella, rellotge astronòmic.jpg", "01 605 Altstädter Rathaus, astronomische Uhr.jpg"], "Clementinum": ["038 Klementinum.JPG", "053 Klementinum.JPG"], "Torre del Puente de la Ciudad Vieja": ["150915 Altstädter Brückenturm, Prag.jpg", "01 608e Altstädter Brückenturm.jpg"], "Puente de Carlos": ["'Charles Bridge' seen from the river bank.JPG", "01 610 Karlsbrücke, Prager Burg.jpg"], "Estatua de San Juan Nepomuceno": ["2017-06-01 Statue of John of Nepomuk on Charles Bridge.jpg", "20190816 Statue of John of Nepomuk on Charles Bridge 1810 5443.jpg"]};
+for(const k in TOURS)TOURS[k].pois.forEach(p=>{Object.assign(p,EXTRA[p.n.es]||{});p.f=(FOTOS[p.n.es]||[]).concat(FOTOS2[p.n.es]||[]);if(O2[p.n.es])p.o=O2[p.n.es]});
+
+/* ============ «＋ ADEMÁS»: comida, actividades, puntos instagrameables, transporte ============
+   s:true = espacio patrocinado (puede ir primero, siempre con etiqueta). demo:true = espacio de demostración, no es un negocio real.
+   Orgánicos: lugares reales verificados en fuentes públicas; coordenadas aproximadas, ajustar en campo. */
+const CATS={
+ comida:{ic:"🍽️",col:"#c2410c",es:"Comida y bares",en:"Food & bars"},
+ actividad:{ic:"🎟️",col:"#7c3aed",es:"Actividades y museos",en:"Activities & museums"},
+ insta:{ic:"📸",col:"#db2777",es:"Puntos instagrameables",en:"Photo spots"},
+ transporte:{ic:"🚇",col:"#0369a1",es:"Transporte y compras",en:"Transport & shopping"}};
+const PLACES={
+gdl:[
+ {cat:"comida",n:"La Chata",lat:20.6745,lng:-103.3457,es:"Cocina tapatía desde 1942: enchiladas, flautas y el platillo jalisciense. Los locales hacen fila; precios accesibles.",en:"Guadalajara home cooking since 1942: enchiladas, flautas and the platillo jalisciense. Locals line up; affordable prices."},
+ {cat:"comida",n:"Cantina La Fuente",lat:20.6774,lng:-103.3448,es:"Abrió en 1921 y es de las cantinas más queridas del centro. Busca la bicicleta empolvada que cuelga del muro: dicen que la dejó un cliente que no pudo pagar. Hay música en vivo.",en:"Open since 1921, one of downtown's best-loved cantinas. Look for the dusty bicycle hanging on the wall: legend says a customer left it when he couldn't pay. Live music."},
+ {cat:"comida",n:"Fondas del Mercado San Juan de Dios",lat:20.67556,lng:-103.34000,es:"Birria, tortas ahogadas, pozole y jugos naturales en los mostradores de comida del mercado.",en:"Birria, tortas ahogadas, pozole and fresh juices at the market's food counters."},
+ {cat:"comida",s:true,demo:true,n:"Tu restaurante aquí",lat:20.6753,lng:-103.3478,es:"Espacio patrocinado de demostración. Un restaurante puede aparecer primero en esta lista, con su menú, una promoción para usuarios del tour y botón para reservar.",en:"Demo sponsored slot. A restaurant can appear first in this list, with its menu, a promotion for tour users and a booking button."},
+ {cat:"actividad",n:"Ballet Folclórico de la UdeG",lat:20.6766,lng:-103.3441,es:"En temporada se presenta en el Teatro Degollado, normalmente en fin de semana, con música en vivo y mariachi. Revisa la cartelera.",en:"In season it performs at the Degollado Theater, usually on weekends, with live music and mariachi. Check the schedule."},
+ {cat:"actividad",n:"MUSA Museo de las Artes (UdeG)",lat:20.6741,lng:-103.3594,es:"A unos 20 minutos a pie. En el Paraninfo hay dos murales de José Clemente Orozco y la entrada suele ser gratuita.",en:"About a 20-minute walk. The Paraninfo holds two José Clemente Orozco murals, and entry is usually free."},
+ {cat:"actividad",s:true,demo:true,n:"Tu experiencia aquí",lat:20.6770,lng:-103.3425,es:"Espacio patrocinado de demostración para tours de tequila, clases de cocina o espectáculos.",en:"Demo sponsored slot for tequila tours, cooking classes or shows."},
+ {cat:"insta",n:"La catedral desde Plaza Guadalajara",lat:20.6766,lng:-103.3483,es:"El encuadre clásico de la fachada y las dos torres, con los laureles al frente.",en:"The classic shot of the façade and both towers, framed by laurel trees."},
+ {cat:"insta",n:"Las Dos Copas con la catedral al fondo",lat:20.6768,lng:-103.3452,es:"Una de las fuentes en forma de copa de la Plaza de la Liberación, con la cúpula y las torres detrás.",en:"One of the cup-shaped fountains of Plaza de la Liberación, with the dome and towers behind."},
+ {cat:"insta",n:"Fuente de los Niños Miones",lat:20.676722,lng:-103.342944,es:"La foto divertida del recorrido: las figuras de niños traviesos de 1982.",en:"The fun photo of the walk: the 1982 figures of playful boys."},
+ {cat:"insta",n:"Arcos y patios del Cabañas",lat:20.6772,lng:-103.3375,es:"Arcadas neoclásicas y luz de patio; con veintitrés patios hay encuadres para todos.",en:"Neoclassical arcades and courtyard light; with twenty-three courtyards there is a shot for everyone."},
+ {cat:"transporte",n:"Estación Guadalajara Centro · Línea 3",lat:20.67619,lng:-103.34739,es:"Bajo la catedral, con accesos en Plaza Guadalajara y Plaza de Armas. Transbordo gratuito a la Línea 2 en Plaza Universidad.",en:"Under the cathedral, with entrances on Plaza Guadalajara and Plaza de Armas. Free transfer to Line 2 at Plaza Universidad."},
+ {cat:"transporte",n:"Estación San Juan de Dios · Línea 2",lat:20.6745,lng:-103.3410,es:"Junto al mercado; conecta con el Mi Macro Calzada.",en:"Next to the market; connects with the Mi Macro Calzada bus line."},
+ {cat:"transporte",n:"Estación Independencia · Línea 3",lat:20.67083,lng:-103.34444,es:"Opción para el Hospicio Cabañas y el sur del centro.",en:"An option for the Hospicio Cabañas and the south side of downtown."},
+ {cat:"transporte",s:true,demo:true,n:"Tu tienda o servicio aquí",lat:20.6758,lng:-103.3428,es:"Espacio patrocinado de demostración para artesanías, tequila, renta de bicis o taxis.",en:"Demo sponsored slot for crafts, tequila, bike rental or taxis."}],
+prg:[
+ {cat:"comida",n:"Kavárna Obecní dům",lat:50.0878,lng:14.4283,es:"El café de la Casa Municipal: un interior art nouveau que funciona como museo vivo.",en:"The Municipal House café: an Art Nouveau interior that works like a living museum."},
+ {cat:"comida",n:"Lokál Dlouhááá",lat:50.0905,lng:14.4255,es:"Pub checo moderno abierto en 2009: Pilsner de tanque y cocina checa casera. Suele llenarse; reserva para la noche.",en:"Modern Czech pub opened in 2009: tank Pilsner and home-style Czech food. It fills up; book for the evening."},
+ {cat:"comida",n:"Café Louvre",lat:50.0820,lng:14.4183,es:"Café histórico de 1902 en Národní; Kafka, Einstein y Karel Čapek fueron clientes. Lo frecuentan sobre todo praguenses.",en:"Historic 1902 café on Národní; Kafka, Einstein and Karel Čapek were regulars. Mostly frequented by locals."},
+ {cat:"comida",n:"Dato local: el trdelník no es checo",lat:50.0876,lng:14.4218,es:"Los puestos lo venden como tradición, pero es de origen eslovaco y húngaro, y para muchos praguenses es una broma. Si quieres algo tradicional, busca kolache en una cukrárna, una pastelería checa.",en:"Stalls sell it as tradition, but it is Slovak and Hungarian in origin, and many Praguers treat it as a joke. For something traditional, look for kolache at a cukrárna, a Czech pastry shop."},
+ {cat:"comida",s:true,demo:true,n:"Tu restaurante aquí",lat:50.0868,lng:14.4225,es:"Espacio patrocinado de demostración. Un restaurante puede aparecer primero, con menú, promoción y reserva.",en:"Demo sponsored slot. A restaurant can appear first, with menu, promotion and booking."},
+ {cat:"actividad",n:"Subir a la torre del Ayuntamiento",lat:50.0870,lng:14.4206,es:"Unos sesenta metros con vista panorámica de la plaza; la visita incluye sótanos románicos y góticos.",en:"About sixty meters up with a panoramic view of the square; the visit includes Romanesque and Gothic cellars."},
+ {cat:"actividad",n:"Biblioteca Barroca del Clementinum",lat:50.0864,lng:14.4161,es:"Visita guiada a la biblioteca, la Sala del Meridiano y la Torre Astronómica.",en:"Guided tour of the library, the Meridian Hall and the Astronomical Tower."},
+ {cat:"actividad",n:"Museo del Puente de Carlos",lat:50.0862,lng:14.4140,es:"En la iglesia de San Francisco de Asís, detrás de la torre del puente.",en:"In the Church of St. Francis of Assisi, behind the bridge tower."},
+ {cat:"actividad",s:true,demo:true,n:"Tu tour o concierto aquí",lat:50.0872,lng:14.4190,es:"Espacio patrocinado de demostración para conciertos, cruceros por el Moldava o tours.",en:"Demo sponsored slot for concerts, Vltava cruises or tours."},
+ {cat:"insta",n:"El puente con el Castillo al fondo",lat:50.0865,lng:14.4100,es:"Desde la mitad del puente, mirando a Malá Strana: la foto símbolo de Praga.",en:"From mid-bridge looking toward Malá Strana: Prague's signature photo."},
+ {cat:"insta",n:"Týn iluminada de noche",lat:50.0874,lng:14.4215,es:"Desde el centro de la plaza, cuando encienden las luces de la fachada.",en:"From the middle of the square, once the façade lights come on."},
+ {cat:"insta",n:"Mirador de la Torre del Puente",lat:50.0864,lng:14.4136,es:"Vista del puente y del río desde arriba.",en:"View of the bridge and the river from above."},
+ {cat:"transporte",n:"Metro Náměstí Republiky · Línea B",lat:50.0893,lng:14.4295,es:"A pasos de la Torre de la Pólvora y la Casa Municipal.",en:"Steps from the Powder Tower and the Municipal House."},
+ {cat:"transporte",n:"Metro Staroměstská · Línea A",lat:50.0884,lng:14.4170,es:"La más cercana al puente de Carlos y a la plaza.",en:"Closest to Charles Bridge and the square."},
+ {cat:"transporte",n:"Metro Můstek · Líneas A y B",lat:50.0838,lng:14.4237,es:"Entre la Ciudad Vieja y la plaza de Wenceslao.",en:"Between the Old Town and Wenceslas Square."},
+ {cat:"transporte",s:true,demo:true,n:"Tu servicio aquí",lat:50.0860,lng:14.4170,es:"Espacio patrocinado de demostración para taxis, bicis o cambio de divisas.",en:"Demo sponsored slot for taxis, bikes or currency exchange."}]
+};
 
 /* ============ PARÁMETROS ============ */
 const R_ARRIVE=35, R_NEAR=80, R_OFFROUTE=70, WALK_MS=1.3, LEG_STORY_AT=0.25;
@@ -526,7 +593,7 @@ function lineInfo(p,line){let best={d:1e12,t:0,i:0},acc=0,tot=0,lens=[];for(let 
 
 /* ============ ESTADO ============ */
 let tour,key="gdl",map,legLines=[],legGeoms=[],pins=[],meMk=null,accC=null,toLine=null;
-let st={ver:"m",running:false,mode:"gps",lang:"es-en",auto:true,next:0,visited:new Set(),legDone:new Set(),pos:null,watch:null,sim:null,offWarned:false,cardOpen:null};
+let st={ver:"m",cats:new Set(),near:false,mute:false,running:false,mode:"gps",lang:"es-en",auto:true,next:0,visited:new Set(),legDone:new Set(),pos:null,watch:null,sim:null,offWarned:false,cardOpen:null};
 
 /* ============ MAPA ============ */
 function initMap(){
@@ -565,16 +632,21 @@ async function fetchWalkingRoute(P){
 const synth=window.speechSynthesis;let voicesReady=false;
 function pickVoice(lang){const v=synth?synth.getVoices():[];return v.find(x=>x.lang.toLowerCase()===lang.toLowerCase())||v.find(x=>x.lang.toLowerCase().startsWith(lang.slice(0,2)))||null}
 function langsFor(){return st.lang==="es"?["es"]:st.lang==="en"?["en"]:["es","en"]}
-function speakQueue(items,onEnd){
-  if(!synth){onEnd&&onEnd();return}
-  synth.cancel();let i=0;
-  const step=()=>{if(i>=items.length){$("cap").style.display="none";onEnd&&onEnd();return}
-    const it=items[i++];const u=new SpeechSynthesisUtterance(it.text);
-    const lg=it.lang==="es"?tour.lang:"en-US";u.lang=lg;const v=pickVoice(lg);if(v)u.voice=v;u.rate=1;
-    u.onstart=()=>{$("cap").innerHTML=`<span class="lg">${it.lang.toUpperCase()}</span>${it.text}`;$("cap").style.display="block"};
-    u.onend=step;u.onerror=step;synth.speak(u)};
-  step();
-}
+/* Cola de narración. Cada orden (hablar, detener, pausar) cambia la «ficha»: los avisos de fin de una frase
+   cancelada traen la ficha vieja y se ignoran. Así «Detener» ya no salta a la siguiente frase. */
+let SQ={items:[],i:0,tok:0,onEnd:null,paused:false,active:false};
+function setAudioUI(){const on=SQ.active;$("cap").style.display=on?"flex":"none";$("capPause").textContent=SQ.paused?"▶":"⏸";
+  if($("cPause")){$("cPause").textContent=SQ.paused?"▶ Reanudar":"⏸ Pausa";$("cPause").disabled=!on}}
+function sqNext(tok){if(tok!==SQ.tok||SQ.paused)return;
+  if(SQ.i>=SQ.items.length){SQ.active=false;setAudioUI();const f=SQ.onEnd;SQ.onEnd=null;f&&f();return}
+  const it=SQ.items[SQ.i];const u=new SpeechSynthesisUtterance(it.text);
+  const lg=it.lang==="es"?tour.lang:"en-US";u.lang=lg;const v=pickVoice(lg);if(v)u.voice=v;u.rate=1;
+  u.onstart=()=>{if(tok!==SQ.tok)return;$("capTx").innerHTML=`<span class="lg">${it.lang.toUpperCase()}</span>${it.text}`};
+  const done=()=>{if(tok!==SQ.tok||SQ.paused)return;SQ.i++;sqNext(tok)};
+  u.onend=done;u.onerror=done;synth.speak(u)}
+function speakQueue(items,onEnd){if(!synth||!items.length){onEnd&&onEnd();return}
+  SQ.tok++;synth.cancel();SQ={items,i:0,tok:SQ.tok,onEnd:onEnd||null,paused:false,active:true};st.mute=false;setAudioUI();sqNext(SQ.tok)}
+function pauseSpeech(){if(!SQ.active)return;if(SQ.paused){SQ.paused=false;SQ.tok++;setAudioUI();sqNext(SQ.tok)}else{SQ.paused=true;SQ.tok++;if(synth)synth.cancel();setAudioUI()}}
 function sentences(t){return t.match(/[^.!?]+[.!?]+/g)||[t]}
 const LBL={k:{es:"Hacia dónde mirar.",en:"Where to look."},o:{es:"Qué observar.",en:"What to look for."},l:{es:"Lo que saben los locales.",en:"What locals know."},x:{es:"Más historia.",en:"More history."}};
 function blocks(p){const b=["t"];if(p.k)b.push("k");if(st.ver!=="c"&&p.o)b.push("o");if(p.l)b.push("l");if(st.ver==="l"&&p.x)b.push("x");return b}
@@ -603,8 +675,6 @@ function infoOf(pg){const ii=pg&&pg.imageinfo&&pg.imageinfo[0];if(!ii)return nul
 async function photos(p){const key=p.n.es;if(IMG[key])return IMG[key];const out=[],q=encodeURIComponent(p.q||p.n.en),C="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=900";
   if(p.f&&p.f.length)try{const c=await jget(`${C}&titles=${encodeURIComponent(p.f.map(x=>"File:"+x).join("|"))}`);
     const pages=c.query?Object.values(c.query.pages):[];p.f.forEach(fn=>{const pg=pages.find(x=>x.title==="File:"+fn);const ci=infoOf(pg);if(ci)out.push(ci)})}catch(e){}
-  try{const s=await jget(`${C}&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch=${q}%20filetype:bitmap`);
-    const pages=s.query?Object.values(s.query.pages).sort((a,b)=>(a.index||0)-(b.index||0)):[];for(const pg of pages){const ci=infoOf(pg);if(ci&&!out.some(o=>o.title===ci.title))out.push(ci);if(out.length>=5)break}}catch(e){}
   IMG[key]=out;return out}
 function showPhoto(ph,i){const h=document.querySelector(".hero");h.style.backgroundImage=`url("${ph[i].src}")`;h.classList.add("ph-on");$("cGl").style.display="none";
   $("cCr").innerHTML=`Foto: ${ph[i].artist} · ${ph[i].lic} · <a href="${ph[i].page}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
@@ -614,11 +684,46 @@ async function loadPhotos(p,i){const h=document.querySelector(".hero");h.style.b
   if(!ph.length){$("cPh").textContent="Fotos de Wikimedia Commons: se ven con internet en la versión publicada";return}
   $("cPh").textContent="Wikimedia Commons";$("cGal").innerHTML=ph.map((x,j)=>`<img src="${x.src}" alt="" loading="lazy" data-j="${j}">`).join("");
   $("cGal").querySelectorAll("img").forEach(im=>{im.onclick=()=>showPhoto(ph,+im.dataset.j);im.onerror=()=>im.remove()});showPhoto(ph,0)}
+/* ---- «＋ Además» ---- */
+let admLayer=null;const STATS={};
+function stat(n,k){STATS[n]=STATS[n]||{v:0,t:0,d:0};STATS[n][k]++}
+function admRef(){if(st.pos&&tour.pois.some(q=>hav(st.pos,[q.lat,q.lng])<1200))return{pt:st.pos,lbl:"desde tu ubicación"};const q=tour.pois[Math.min(st.next,tour.pois.length-1)]||tour.pois[0];return{pt:[q.lat,q.lng],lbl:"desde "+q.n.es}}
+function admItems(){const ref=admRef().pt;return (PLACES[key]||[]).filter(x=>st.cats.has(x.cat)).map(x=>Object.assign({d:hav(ref,[x.lat,x.lng])},x))
+  .sort((a,b)=>(b.s?1:0)-(a.s?1:0)||a.d-b.d)}
+function dirUrl(x){return `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking`}
+function badgeOf(x){return x.s?`<span class="badge">${x.demo?"Patrocinado · demo":"Patrocinado"}</span>`:""}
+function drawAdm(){if(!admLayer)admLayer=L.layerGroup().addTo(map);admLayer.clearLayers();const L1=st.lang==="en"?"en":"es";
+  (PLACES[key]||[]).filter(x=>st.cats.has(x.cat)).forEach(x=>{const c=CATS[x.cat];
+    const m=L.marker([x.lat,x.lng],{icon:L.divIcon({className:"",html:`<div class="amk ${x.s?"sp":""}" style="--c:${c.col}">${c.ic}</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:500});
+    m.bindPopup(`<b>${x.n}</b> ${badgeOf(x)}<br><small>${c[L1]}</small><br>${x[L1]}${x.demo?"":`<br><a href="${dirUrl(x)}" target="_blank" rel="noopener">Cómo llegar</a>`}`);
+    m.on("click",()=>stat(x.n,"t"));m.addTo(admLayer)})}
+function renderAdm(){const L1=st.lang==="en"?"en":"es";
+  $("admCats").innerHTML=Object.keys(CATS).map(k=>`<button data-c="${k}" class="${st.cats.has(k)?"on":""}">${CATS[k].ic} ${CATS[k][L1]}</button>`).join("");
+  $("admCats").querySelectorAll("button").forEach(b=>b.onclick=()=>{const k=b.dataset.c;st.cats.has(k)?st.cats.delete(k):st.cats.add(k);renderAdm();drawAdm()});
+  const its=admItems();$("admRef").textContent=st.cats.size?`${its.length} lugares · distancias ${admRef().lbl}`:"Elige una o varias categorías.";
+  $("admList").innerHTML=its.map((x,j)=>{if(x.s)stat(x.n,"v");return `<div class="pl ${x.s?"sp":""}"><div class="t"><b>${CATS[x.cat].ic} ${x.n}</b>${badgeOf(x)}</div>
+    <div class="m">${CATS[x.cat][L1]} · ${fmtD(x.d)} · ${fmtT(x.d)} a pie</div><div>${x[L1]}</div>
+    <div class="acts"><button data-j="${j}" class="vm">Ver en el mapa</button>${x.demo?`<button disabled>Contactar · demo</button>`:`<a href="${dirUrl(x)}" target="_blank" rel="noopener" data-n="${x.n}" class="cl">Cómo llegar</a>`}</div></div>`}).join("");
+  $("admList").querySelectorAll(".vm").forEach(b=>b.onclick=()=>{const x=its[+b.dataset.j];stat(x.n,"t");$("adm").classList.remove("show");map.setView([x.lat,x.lng],18);
+    admLayer.eachLayer(m=>{const ll=m.getLatLng();if(Math.abs(ll.lat-x.lat)<1e-7&&Math.abs(ll.lng-x.lng)<1e-7)m.openPopup()})});
+  $("admList").querySelectorAll(".cl").forEach(a=>a.onclick=()=>stat(a.dataset.n,"d"));
+  const sp=(PLACES[key]||[]).filter(x=>x.s);$("admStatsBody").innerHTML=`<p>Lo que vería cada negocio patrocinado: vistas en la lista, toques y clics en «Cómo llegar». Datos de esta sesión.</p>`+sp.map(x=>{const z=STATS[x.n]||{v:0,t:0,d:0};return `<div>${CATS[x.cat].ic} ${x.n}: ${z.v} vistas · ${z.t} toques · ${z.d} cómo llegar</div>`}).join("")}
+/* «Cerca de aquí» en el audio: una sugerencia por categoría activa a menos de 400 m.
+   Lo patrocinado va primero y se anuncia como tal; los espacios demo no se narran. */
+function nearItems(p){if(!st.near||!st.cats.size)return[];const out=[];const pt=[p.lat,p.lng];
+  langsFor().forEach(l=>{const picks=[];[...st.cats].forEach(c=>{const cand=(PLACES[key]||[]).filter(x=>x.cat===c&&!x.demo).map(x=>Object.assign({d:hav(pt,[x.lat,x.lng])},x)).filter(x=>x.d<=400)
+      .sort((a,b)=>(b.s?1:0)-(a.s?1:0)||a.d-b.d);if(cand[0])picks.push(cand[0])});
+    if(!picks.length)return;out.push({lang:l,text:l==="es"?"Cerca de aquí.":"Near here."});
+    picks.forEach(x=>{const mins=Math.max(1,Math.round(x.d/WALK_MS/60));const pre=x.s?(l==="es"?"Recomendación patrocinada: ":"Sponsored recommendation: "):"";
+      out.push({lang:l,text:`${pre}${x.n}, ${l==="es"?"a "+mins+(mins===1?" minuto":" minutos"):mins+(mins===1?" minute away":" minutes away")}. ${sentences(x[l])[0].trim()}`});stat(x.n,"v")})});
+  return out}
 let rays=[];function drawRays(p){rays.forEach(r=>r.remove());rays=[];looks(p).forEach(it=>{if(it.at)rays.push(L.polyline([[p.lat,p.lng],it.at],{color:"#b5482a",weight:2,dashArray:"4 6"}).addTo(map))})}
 function renderLooks(p){const L1=st.lang==="en"?"en":"es";return looks(p).map(it=>{const inf=lookInfo(it,p);const ang=inf.fixed?0:(inf.rel!=null?inf.rel:inf.b);
   return `<div class="look"><span class="ar" ${inf.fixed?"":`style="transform:rotate(${ang}deg)"`}>${inf.fixed?(DICO[it.d]||"◉"):"↑"}</span><span><span class="dd">${cap(lookDir(it,p,L1))}</span> · ${it[L1]}</span></div>`}).join("")}
 function legItems(i){const g=tour.pois[i+1].w,out=[];langsFor().forEach(l=>out.push({lang:l,text:g[l]}));return out}
-function stopSpeech(){if(synth)synth.cancel();$("cap").style.display="none"}
+function stopSpeech(){SQ.tok++;SQ.active=false;SQ.paused=false;SQ.onEnd=null;SQ.items=[];if(synth)synth.cancel();setAudioUI()}
+/* «Detener» del usuario: silencio total hasta la siguiente parada (sin historias de camino) */
+function userStop(){stopSpeech();st.mute=true;if(st.sim){st.sim.hold=true;$("status").textContent="Audio detenido. Toca «Seguir caminando» para continuar la simulación."}}
 
 /* ============ TARJETA AUDIOVISUAL ============ */
 function openCard(i,auto){
@@ -630,13 +735,15 @@ function openCard(i,auto){
   drawRays(p);loadPhotos(p,i);
   $("cSr").textContent="Fuentes: "+p.s;
   $("card").classList.add("show");
-  if(auto&&st.auto)speakQueue(poiItems(i),()=>{if(st.sim)st.sim.hold=false});
+  if(auto&&st.auto)speakQueue(poiItems(i).concat(nearItems(p)),()=>{if(st.sim)st.sim.hold=false});
   else if(st.sim)st.sim.hold=false;
 }
 function closeCard(){$("card").classList.remove("show");st.cardOpen=null;rays.forEach(r=>r.remove());rays=[]}
 setInterval(()=>{if(st.cardOpen!=null&&$("cLooks")&&tour.pois[st.cardOpen]){$("cLooks").innerHTML=renderLooks(tour.pois[st.cardOpen]);if(hdg()!=null&&$("cNoComp"))$("cNoComp").remove()}},700);
 $("cPlay").onclick=()=>speakQueue(poiItems(st.cardOpen));
-$("cStop").onclick=()=>{stopSpeech();if(st.sim)st.sim.hold=false};
+$("cPause").onclick=pauseSpeech;
+$("cStop").onclick=userStop;
+$("capPause").onclick=pauseSpeech;$("capStop").onclick=userStop;
 $("cClose").onclick=()=>{closeCard();if(st.sim)st.sim.hold=false};
 
 /* ============ LÓGICA DEL RECORRIDO ============ */
@@ -651,7 +758,7 @@ function updatePanel(){
   $("next").innerHTML=`<span class="nm">Siguiente: ${st.next+1}. ${p.n[L1]}</span><span class="dst">${dst}</span>`;
 }
 function arrive(i){
-  st.visited.add(i);st.next=i+1;while(st.visited.has(st.next))st.next++;
+  st.mute=false;st.visited.add(i);st.next=i+1;while(st.visited.has(st.next))st.next++;
   refreshPins();updatePanel();toast("Llegaste: "+tour.pois[i].n[st.lang==="en"?"en":"es"]);
   if(navigator.vibrate)navigator.vibrate([120,60,120]);
   openCard(i,true);
@@ -673,7 +780,7 @@ function onPos(pos,acc){
     if(d<=R_ARRIVE&&(acc||0)<60){arrive(i);return}}
   /* historia de trayecto */
   const leg=st.next-1;
-  if(leg>=0&&leg<legGeoms.length&&!st.legDone.has(leg)&&!(synth&&synth.speaking)){
+  if(leg>=0&&leg<legGeoms.length&&!st.legDone.has(leg)&&!st.mute&&!SQ.active&&!(synth&&synth.speaking)){
     const li=lineInfo(pos,legGeoms[leg]);
     const prevP=tour.pois[leg],dPrev=hav(pos,[prevP.lat,prevP.lng]),legLen=hav([prevP.lat,prevP.lng],[np.lat,np.lng]);
     /* tramos cortos: la historia se cuenta al salir de la parada anterior */
@@ -726,7 +833,7 @@ function setTour(k,keepRunning){
   const run=st.running&&keepRunning;
   st.next=0;st.prevPos=null;st.visited=new Set();st.legDone=new Set();st.offWarned=false;closeCard();stopSpeech();
   if(toLine){toLine.remove();toLine=null}
-  drawTour();renderList();updatePanel();verInfo();
+  drawTour();renderList();updatePanel();verInfo();if(admLayer)drawAdm();
   if(!run){st.running=false;$("startBtn").textContent="Iniciar tour";$("playBtn").disabled=true}
 }
 function renderList(){$("list").innerHTML=tour.pois.map((p,i)=>`<div class="${st.visited.has(i)?"done":""}" data-i="${i}"><span class="k">${st.visited.has(i)?"✓":i+1}</span><span>${p.n[st.lang==="en"?"en":"es"]}<br><small style="color:var(--mut)">${p.h[st.lang==="en"?"en":"es"].join(" · ")}</small></span></div>`).join("");
@@ -740,6 +847,9 @@ function verInfo(){let d=0;const P=tour.pois;for(let i=0;i<P.length-1;i++)d+=hav
   let w=0;P.forEach(p=>blocks(p).forEach(k=>{if(k==='k')looks(p).forEach(it=>w+=it.es.split(/\s+/).length+2);else w+=p[k].es.split(/\s+/).length}));P.slice(1).forEach(p=>w+=p.w.es.split(/\s+/).length);
   const nl=st.lang==="es-en"?2:1,walk=d*1.25/WALK_MS/60,talk=w*nl/150,stay=P.length*(st.ver==="c"?2:st.ver==="m"?4:7);
   $("verInfo").textContent=`${P.length} paradas · ${fmtD(d*1.25)} · ≈ ${Math.round((walk+talk+stay)/5)*5} min`;}
+$("admBtn").onclick=()=>{renderAdm();$("adm").classList.add("show")};
+$("admClose").onclick=()=>$("adm").classList.remove("show");
+$("nearChk").onchange=e=>st.near=e.target.checked;
 $("autoChk").onchange=e=>st.auto=e.target.checked;
 $("listBtn").onclick=()=>$("list").classList.toggle("show");
 $("playBtn").onclick=()=>{const i=Math.max(0,Math.min(tour.pois.length-1,st.visited.size?[...st.visited].pop():st.next));openCard(i,false);speakQueue(poiItems(i))};
