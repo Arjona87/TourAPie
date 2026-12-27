@@ -46,7 +46,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
 .hero .ph{position:absolute;left:16px;top:12px;font-size:11px;background:#0004;border-radius:6px;padding:2px 7px}
 .sb{padding:12px 16px;display:grid;gap:10px}
 .hl{display:flex;flex-wrap:wrap;gap:6px}.hl span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
-.txt{color:var(--ink)}.txt p{margin:0 0 8px}.txt .lgk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--acc2);margin-right:6px}
+.txt{color:var(--ink)}.txt h4{margin:10px 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--acc)}.txt p{margin:0 0 8px}.txt .lgk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--acc2);margin-right:6px}
 .src{font-size:11.5px;color:var(--mut)}
 .draft{font-size:11.5px;color:var(--acc);font-weight:600}
 #list{display:none;max-height:32vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
@@ -67,6 +67,10 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
   </header>
   <div id="map"><div id="toast"></div><div id="cap"></div></div>
   <div id="panel">
+    <div class="row">
+      <div class="seg" id="verSeg"><button data-v="c">Corta</button><button data-v="m" class="on">Media</button><button data-v="l">Larga</button></div>
+      <span id="verInfo" style="font-size:12.5px;color:var(--mut)"></span>
+    </div>
     <div class="row">
       <div class="seg" id="modeSeg"><button data-m="gps" class="on">GPS real</button><button data-m="sim">Simulación</button></div>
       <div class="seg" id="langSeg"><button data-l="es">ES</button><button data-l="es-en" class="on">ES → EN</button><button data-l="en">EN</button></div>
@@ -104,118 +108,267 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 "use strict";
-/* ============ CONTENIDO (borrador; validar con la Secretaría) ============ */
+/* ============ CONTENIDO (borrador; validar con la Secretaría) ============
+   v: versiones en que aparece la parada (c=corta, m=media, l=larga)
+   t: lo esencial (todas las versiones) · o: qué observar (media y larga)
+   x: historia ampliada y dato curioso (larga) · w: historia del camino hacia esta parada */
 const TOURS={
 gdl:{name:"Guadalajara · Centro Histórico",lang:"es-MX",pois:[
- {g:"🏛️",lat:20.67778,lng:-103.34694,
+ {g:"🌳",v:"l",lat:20.6766,lng:-103.3480,
+  n:{es:"Plaza Guadalajara y Palacio Municipal",en:"Plaza Guadalajara and City Hall"},
+  h:{es:["Brazo poniente de la Cruz de Plazas","Palacio de 1949–1952","Murales de Gabriel Flores"],en:["West arm of the Cross of Squares","City Hall, 1949–1952","Gabriel Flores murals"]},
+  t:{es:"Esta plaza, sombreada por laureles, es el brazo poniente de la Cruz de Plazas que rodea la catedral. Al norte está el Palacio Municipal. Parece virreinal, pero se construyó entre 1949 y 1952, y el Ayuntamiento lo estrenó el 31 de diciembre de 1952.",
+     en:"This square, shaded by laurel trees, is the western arm of the Cross of Squares that surrounds the cathedral. On its north side stands City Hall. It looks colonial, but it was built between 1949 and 1952, and the city council moved in on December 31, 1952."},
+  o:{es:"Desde aquí tienes una de las mejores vistas de la fachada de la catedral y de sus dos torres. Si el Palacio Municipal está abierto, entra: sobre la escalera, el pintor tapatío Gabriel Flores plasmó la historia de la fundación de Guadalajara.",
+     en:"From here you get one of the best views of the cathedral's façade and its two towers. If City Hall is open, step inside: above the staircase, Guadalajara-born painter Gabriel Flores depicted the story of the city's founding."},
+  x:{es:"Flores pintó esos murales en 1963. Sus paneles recorren la conquista, la muerte de Pedro de Alvarado y la fundación de la ciudad. La cantera y los arcos del edificio imitan a propósito el estilo de los edificios antiguos del centro.",
+     en:"Flores painted those murals in 1963. The panels move through the conquest, the death of Pedro de Alvarado and the founding of the city. The building's stone and arches deliberately echo the style of the old buildings around it."},
+  w:{es:"Caminas hacia el poniente de la catedral, rumbo a la Plaza Guadalajara.",en:"You are walking west of the cathedral, toward Plaza Guadalajara."},
+  s:"Lonely Planet; Podium Notarial (UNAM); Programa Destinos México"},
+ {g:"🏛️",v:"ml",lat:20.67778,lng:-103.34694,
   n:{es:"Rotonda de los Jaliscienses Ilustres",en:"Rotunda of Illustrious Jaliscans"},
   h:{es:["1952 · Vicente Mendiola","17 columnas sin base ni capitel","98 nichos"],en:["1952 · Vicente Mendiola","17 columns, no base or capital","98 niches"]},
-  t:{es:"Este monumento circular de 1952 lo diseñó Vicente Mendiola. Sus diecisiete columnas estriadas no tienen base ni capitel. Dentro hay noventa y ocho nichos para los restos de jaliscienses que destacaron en el arte, la ciencia o el servicio a la sociedad. Alrededor hay estatuas de figuras como Juan José Arreola, Luis Barragán y María Izquierdo.",
-     en:"Vicente Mendiola designed this circular monument in 1952. Its seventeen fluted columns have neither base nor capital. Inside are ninety-eight niches holding the remains of people from Jalisco who stood out in art, science or public service. Around it you will find statues of figures such as Juan José Arreola, Luis Barragán and María Izquierdo."},
+  t:{es:"Este monumento circular de 1952 lo diseñó Vicente Mendiola. Sus diecisiete columnas estriadas no tienen base ni capitel. Dentro hay noventa y ocho nichos para los restos de jaliscienses que destacaron en el arte, la ciencia o el servicio a la sociedad.",
+     en:"Vicente Mendiola designed this circular monument in 1952. Its seventeen fluted columns have neither base nor capital. Inside are ninety-eight niches for the remains of people from Jalisco who stood out in art, science or public service."},
+  o:{es:"Cuenta las columnas y asómate al interior para ver los nichos. Luego recorre el jardín: hay estatuas de bronce de figuras como Juan José Arreola, Luis Barragán y María Izquierdo.",
+     en:"Count the columns and look inside to see the niches. Then walk around the garden: there are bronze statues of figures such as Juan José Arreola, Luis Barragán and María Izquierdo."},
+  x:{es:"Antes se llamaba Rotonda de los Hombres Ilustres; hoy lleva el nombre de Jaliscienses Ilustres. Es el brazo norte de la Cruz de Plazas, el proyecto urbano que rodeó la catedral con cuatro plazas a mediados del siglo veinte.",
+     en:"It used to be called the Rotunda of Illustrious Men; today it bears the name Illustrious Jaliscans. It is the northern arm of the Cross of Squares, the mid-twentieth-century project that surrounded the cathedral with four squares."},
+  w:{es:"Cruzas hacia el norte de la catedral. Adelante verás un círculo de columnas blancas.",en:"You are heading north of the cathedral. Ahead you will see a ring of white columns."},
   s:"Placa del Gobierno de Jalisco (HMdB); Wikipedia"},
- {g:"⛪",lat:20.6767,lng:-103.3469,
+ {g:"⛪",v:"cml",lat:20.6767,lng:-103.3469,
   n:{es:"Catedral de Guadalajara",en:"Guadalajara Cathedral"},
   h:{es:["1561 – 1618","Torres de 1854 · Gómez Ibarra","La leyenda del plato"],en:["1561 – 1618","1854 towers · Gómez Ibarra","The legend of the plate"]},
   t:{es:"La primera piedra se colocó el 31 de julio de 1561 y el templo se dedicó en 1618. El sismo de 1818 derribó las torres originales. Las que ves hoy las levantó el arquitecto Manuel Gómez Ibarra entre 1851 y 1854. Cuenta la tradición que el obispo Diego Aranda vio unas torres así dibujadas en un plato y pidió que las copiaran.",
      en:"The first stone was laid on July 31, 1561, and the church was dedicated in 1618. The 1818 earthquake brought down the original towers. The ones you see today were built by architect Manuel Gómez Ibarra between 1851 and 1854. Tradition says Bishop Diego Aranda saw towers like these painted on a dinner plate and asked for them to be copied."},
-  s:"INAH, Catálogo Nacional de Monumentos; Anales del IIE-UNAM (1965)"},
- {g:"🎶",lat:20.6759,lng:-103.3469,
+  o:{es:"Mira el remate de las torres: está cubierto de azulejos, con el amarillo como color dominante. Dentro, cerca de una de las entradas, una urna guarda la reliquia de Santa Inocencia, muy venerada en la ciudad. En la sacristía se conserva una pintura atribuida al español Bartolomé Esteban Murillo.",
+     en:"Look at the tops of the towers: they are covered in tiles, with yellow as the main color. Inside, near one of the entrances, a glass case holds the relic of Saint Inocencia, deeply venerated in the city. The sacristy keeps a painting attributed to the Spanish master Bartolomé Esteban Murillo."},
+  x:{es:"Fue una de las siete primeras catedrales que se levantaron en territorio mexicano en el siglo dieciséis. Su órgano monumental, de origen francés, está entre los instrumentos de su tipo más importantes de América Latina. En 1938 recibió el título de basílica menor.",
+     en:"It was one of the first seven cathedrals built in Mexican territory in the sixteenth century. Its monumental French-made organ ranks among the most important instruments of its kind in Latin America. In 1938 it was given the title of minor basilica."},
+  w:{es:"Mira hacia arriba: las torres de la catedral miden unos sesenta y cinco metros y son el emblema de la ciudad.",en:"Look up: the cathedral towers rise about sixty-five meters and are the city's emblem."},
+  s:"INAH, Catálogo Nacional de Monumentos; Anales del IIE-UNAM; Podium Notarial (UNAM); Frommer's"},
+ {g:"🎶",v:"cml",lat:20.6759,lng:-103.3469,
   n:{es:"Plaza de Armas y su kiosco",en:"Plaza de Armas and its bandstand"},
   h:{es:["La plaza más antigua","Kiosco hecho en París","8 cariátides músicas"],en:["The oldest square","Bandstand made in Paris","8 musician caryatids"]},
-  t:{es:"Es la plaza más antigua de la ciudad; su nombre oficial es Plaza de la Constitución. El kiosco de hierro se fabricó en París, en la fundición de arte de Val d'Osne, y llegó en piezas para armarse aquí. Lo sostienen ocho cariátides, cada una con un instrumento musical. La plaza se renovó en 1910 para el centenario de la Independencia.",
-     en:"This is the city's oldest square; its official name is Plaza de la Constitución. The iron bandstand was cast in Paris at the Val d'Osne art foundry and shipped in pieces to be assembled here. Eight caryatids hold it up, each carrying a musical instrument. The square was renovated in 1910 for the centennial of Independence."},
+  t:{es:"Es la plaza más antigua de la ciudad; su nombre oficial es Plaza de la Constitución. El kiosco de hierro se fabricó en París, en la fundición de arte de Val d'Osne, y llegó en piezas para armarse aquí. La plaza se renovó en 1910 para el centenario de la Independencia.",
+     en:"This is the city's oldest square; its official name is Plaza de la Constitución. The iron bandstand was cast in Paris at the Val d'Osne art foundry and shipped in pieces to be assembled here. The square was renovated in 1910 for the centennial of Independence."},
+  o:{es:"Rodea el kiosco y busca las ocho cariátides que lo sostienen: cada una toca un instrumento distinto. Desde el centro ves al norte la catedral y al oriente el Palacio de Gobierno: el poder religioso y el civil, frente a frente.",
+     en:"Walk around the bandstand and find the eight caryatids holding it up: each one plays a different instrument. From the center you see the cathedral to the north and the Government Palace to the east: religious and civil power, face to face."},
+  x:{es:"Según la placa oficial, se le llama de Armas porque en los primeros tiempos de la ciudad los vecinos se preparaban aquí para el combate. Hileras de árboles cubren sus cuatro lados, con bancas de hierro forjado para sentarse a la sombra.",
+     en:"According to the official plaque, it is called Plaza de Armas because in the city's early days residents prepared for battle here. Rows of trees line all four sides, with wrought-iron benches to sit in the shade."},
+  w:{es:"Rodeas la catedral hacia el sur, hasta la plaza más antigua de la ciudad.",en:"You are walking around the cathedral to the south, to the city's oldest square."},
   s:"Visit Guadalajara; placa del Gobierno de Jalisco (HMdB)"},
- {g:"🔥",lat:20.6762,lng:-103.3458,
+ {g:"🔥",v:"cml",lat:20.6762,lng:-103.3458,
   n:{es:"Palacio de Gobierno",en:"Government Palace"},
-  h:{es:["Abolición de la esclavitud, 1810","Mural de Orozco, 1937","Sede del Ejecutivo"],en:["Abolition of slavery, 1810","Orozco mural, 1937","Seat of the state executive"]},
+  h:{es:["Abolición de la esclavitud, 1810","Mural de Orozco, 1937","«Los valientes no asesinan»"],en:["Abolition of slavery, 1810","Orozco mural, 1937","“The brave do not murder”"]},
   t:{es:"Es la sede del Poder Ejecutivo de Jalisco y su forma actual viene del siglo dieciocho. Aquí, a finales de 1810, Miguel Hidalgo expidió los decretos que abolían la esclavitud. En la escalera principal, José Clemente Orozco pintó en 1937 un Hidalgo monumental que levanta una antorcha.",
      en:"This is the seat of Jalisco's executive branch, and its present form dates from the eighteenth century. Here, in late 1810, Miguel Hidalgo issued the decrees abolishing slavery. On the main staircase, José Clemente Orozco painted a monumental Hidalgo raising a torch in 1937."},
-  s:"Podium Notarial (UNAM); Lonely Planet"},
- {g:"🎭",lat:20.6766,lng:-103.3441,
+  o:{es:"Entra al patio y sube por la escalera principal: Hidalgo te mira desde lo alto con la antorcha encendida. A sus pies, las masas luchan contra el fascismo y el comunismo, los grandes enemigos que Orozco veía en su época. En el antiguo salón del Congreso hay otro mural suyo con Hidalgo y Benito Juárez.",
+     en:"Enter the courtyard and climb the main staircase: Hidalgo looks down at you with his torch ablaze. At his feet, the masses struggle against fascism and communism, the great foes Orozco saw in his time. In the former Congress Hall there is another of his murals with Hidalgo and Benito Juárez."},
+  x:{es:"El 13 de marzo de 1858, durante la Guerra de Reforma, soldados sublevados estuvieron a punto de fusilar aquí al presidente Benito Juárez. Lo salvó Guillermo Prieto, que se interpuso con una frase que pasó a la historia: «Los valientes no asesinan». En enero de 1859, una explosión dañó gravemente el edificio.",
+     en:"On March 13, 1858, during the Reform War, mutinous soldiers came close to executing President Benito Juárez here. Guillermo Prieto saved him, stepping in with a line that went down in history: “The brave do not murder.” In January 1859, an explosion badly damaged the building."},
+  w:{es:"El edificio de cantera frente a ti es el Palacio de Gobierno. Su historia empieza en el siglo diecisiete.",en:"The stone building ahead is the Government Palace. Its history goes back to the seventeenth century."},
+  s:"Podium Notarial (UNAM); Lonely Planet; CNDH; Secretaría General de Gobierno de Jalisco"},
+ {g:"🦣",v:"l",lat:20.6779,lng:-103.3462,
+  n:{es:"Museo Regional de Guadalajara",en:"Regional Museum of Guadalajara"},
+  h:{es:["Seminario barroco de 1758","Museo desde 1918","El mamut de Catarina"],en:["Baroque seminary, 1758","Museum since 1918","The Catarina mammoth"]},
+  t:{es:"Este edificio barroco se terminó en 1758 como Seminario Conciliar de San José. Durante la Guerra de Independencia fue cuartel y cárcel, y a finales del siglo diecinueve, liceo de varones y biblioteca pública. El 10 de noviembre de 1918 abrió como Museo de Bellas Artes; hoy es el Museo Regional de Guadalajara, del INAH.",
+     en:"This Baroque building was completed in 1758 as the San José Conciliar Seminary. During the War of Independence it served as a barracks and jail, and in the late nineteenth century as a boys' high school and public library. On November 10, 1918, it opened as the Museum of Fine Arts; today it is the INAH's Regional Museum of Guadalajara."},
+  o:{es:"Mira la portada barroca y, si entras, el patio central y su escalera. La pieza más famosa es el esqueleto del mamut de Catarina, encontrado en la región en 1962.",
+     en:"Look at the Baroque doorway and, if you go in, the central courtyard and its staircase. The most famous piece is the skeleton of the Catarina mammoth, found in the region in 1962."},
+  x:{es:"El museo nació gracias a Juan Farías, un artista jalisciense que cambió su nombre por Ixca, que en lengua indígena significa alfarero. Reunió obras de los templos de la ciudad y de la Academia de San Carlos para protegerlas. Hoy la colección recorre la paleontología, la arqueología, la historia y el arte del occidente de México.",
+     en:"The museum exists thanks to Juan Farías, a Jalisco artist who changed his name to Ixca, meaning potter in an Indigenous language. He gathered works from the city's churches and from the San Carlos Academy to protect them. Today the collection spans paleontology, archaeology, history and art from western Mexico."},
+  w:{es:"A unos pasos, en la esquina noreste frente a la catedral, está el antiguo seminario.",en:"A few steps away, on the corner northeast of the cathedral, stands the old seminary."},
+  s:"Gaceta de Museos (INAH); Time Out; Intervención (INAH-SciELO); placa (HMdB)"},
+ {g:"🎭",v:"cml",lat:20.6766,lng:-103.3441,
   n:{es:"Teatro Degollado",en:"Degollado Theater"},
-  h:{es:["Abrió el 13 sep 1866","Ángela Peralta","Bóveda: Canto IV de Dante"],en:["Opened Sep 13, 1866","Ángela Peralta","Ceiling: Dante's Canto IV"]},
+  h:{es:["Abrió el 13 sep 1866","Apolo y las nueve musas","Bóveda: Canto IV de Dante"],en:["Opened Sep 13, 1866","Apollo and the nine Muses","Ceiling: Dante's Canto IV"]},
   t:{es:"El arquitecto Jacobo Gálvez puso la primera piedra en 1856. El teatro abrió el 13 de septiembre de 1866, todavía sin terminar, con la soprano Ángela Peralta en Lucia di Lammermoor. La bóveda representa el Canto cuarto de la Divina Comedia de Dante, pintado por Gálvez y Gerardo Suárez. Hoy es la casa de la Orquesta Filarmónica de Jalisco.",
      en:"Architect Jacobo Gálvez laid the first stone in 1856. The theater opened on September 13, 1866, still unfinished, with soprano Ángela Peralta singing Lucia di Lammermoor. The ceiling shows the fourth Canto of Dante's Divine Comedy, painted by Gálvez and Gerardo Suárez. Today it is home to the Jalisco Philharmonic Orchestra."},
-  s:"Historia Mexicana (El Colegio de México); OFJ"},
- {g:"🐍",lat:20.6770,lng:-103.3410,
+  o:{es:"Mira el frontón: Apolo y las nueve musas en relieve de mármol, obra de Benito Castañeda. Debajo se lee: «Que nunca llegue el rumor de la discordia». Lo sostienen dieciséis columnas corintias. Si puedes entrar, busca en la bóveda a Dante y a los personajes del Canto cuarto.",
+     en:"Look at the pediment: Apollo and the nine Muses in marble relief, by Benito Castañeda. Beneath it reads: “May the sound of discord never arrive.” Sixteen Corinthian columns hold it up. If you can go inside, look for Dante and the figures of the fourth Canto on the ceiling."},
+  x:{es:"Se iba a llamar Teatro Alarcón, en honor al dramaturgo Juan Ruiz de Alarcón. En noviembre de 1861, el gobernador Pedro Ogazón le dio el nombre de Santos Degollado, el gobernador que lo había impulsado y que murió en batalla ese año. El relieve del frontón sustituyó a un mosaico de Roberto Montenegro con el mismo tema.",
+     en:"It was going to be called the Alarcón Theater, after playwright Juan Ruiz de Alarcón. In November 1861, Governor Pedro Ogazón named it after Santos Degollado, the governor who had championed it and who died in battle that year. The pediment relief replaced a mosaic by Roberto Montenegro on the same theme."},
+  w:{es:"Atraviesas la Plaza de la Liberación. Es parte de la Cruz de Plazas, el proyecto de Ignacio Díaz Morales, de 1947 a 1959, que rodeó la catedral con cuatro plazas.",en:"You are crossing Plaza de la Liberación. It is part of the Cross of Squares, Ignacio Díaz Morales's project from 1947 to 1959 that surrounded the cathedral with four squares."},
+  s:"Historia Mexicana (El Colegio de México); INAH, Catálogo Nacional; Google Arts & Culture; OFJ"},
+ {g:"🐍",v:"ml",lat:20.6770,lng:-103.3410,
   n:{es:"Inmolación de Quetzalcóatl",en:"Immolation of Quetzalcóatl"},
-  h:{es:["Bronce monumental","Víctor Manuel Contreras","Plaza Tapatía"],en:["Monumental bronze","Víctor Manuel Contreras","Plaza Tapatía"]},
-  t:{es:"Esta escultura monumental de bronce es obra de Víctor Manuel Contreras. Domina la Plaza Tapatía, el corredor peatonal que une el Teatro Degollado con el Hospicio Cabañas. Tapatío es como se llama, de forma coloquial, a la gente de Guadalajara.",
-     en:"This monumental bronze sculpture is the work of Víctor Manuel Contreras. It presides over Plaza Tapatía, the pedestrian corridor linking the Degollado Theater with the Hospicio Cabañas. Tapatío is the everyday name for people from Guadalajara."},
-  s:"Hotels.com Guides; Culture Trip"},
- {g:"🖼️",lat:20.6772,lng:-103.3378,
+  h:{es:["Cinco piezas de bronce","Víctor Manuel Contreras","Plaza Tapatía, 1982"],en:["Five bronze pieces","Víctor Manuel Contreras","Plaza Tapatía, 1982"]},
+  t:{es:"Esta escultura monumental de bronce es obra de Víctor Manuel Contreras y evoca el sacrificio de Quetzalcóatl, la Serpiente Emplumada de la tradición mesoamericana. Domina la Plaza Tapatía, el corredor peatonal que une el Teatro Degollado con el Hospicio Cabañas.",
+     en:"This monumental bronze sculpture by Víctor Manuel Contreras evokes the sacrifice of Quetzalcóatl, the Feathered Serpent of Mesoamerican tradition. It presides over Plaza Tapatía, the pedestrian corridor linking the Degollado Theater with the Hospicio Cabañas."},
+  o:{es:"Rodea la fuente: el conjunto tiene cinco piezas, la central y cuatro menores que representan los puntos cardinales.",
+     en:"Walk around the fountain: the ensemble has five pieces, the central one and four smaller ones representing the cardinal points."},
+  x:{es:"La Plaza Tapatía se inauguró en 1982, abarca unos setenta mil metros cuadrados y se extiende medio kilómetro. Tapatío es como se llama, de forma coloquial, a la gente de Guadalajara.",
+     en:"Plaza Tapatía opened in 1982, covers about seventy thousand square meters and stretches half a kilometer. Tapatío is the everyday name for people from Guadalajara."},
+  w:{es:"Detrás del teatro empieza la Plaza Tapatía. Sigue el corredor peatonal hacia el oriente.",en:"Behind the theater, Plaza Tapatía begins. Follow the pedestrian corridor east."},
+  s:"Wikipedia; Programa Destinos México; Hotels.com Guides"},
+ {g:"🖼️",v:"cml",lat:20.6772,lng:-103.3378,
   n:{es:"Hospicio Cabañas",en:"Hospicio Cabañas"},
   h:{es:["UNESCO 1997","Manuel Tolsá","57 frescos de Orozco"],en:["UNESCO 1997","Manuel Tolsá","57 Orozco frescoes"]},
   t:{es:"El obispo Juan Cruz Ruiz de Cabañas lo fundó como casa de misericordia para huérfanos y personas desamparadas. Lo diseñó Manuel Tolsá y la obra empezó en 1801. En la capilla mayor, Orozco pintó cincuenta y siete frescos a finales de los años treinta. En la cúpula está El hombre de fuego, considerado su obra maestra. Desde 1997 es Patrimonio de la Humanidad.",
      en:"Bishop Juan Cruz Ruiz de Cabañas founded it as a house of mercy for orphans and people in need. Manuel Tolsá designed it, and work began in 1801. In the main chapel, Orozco painted fifty-seven frescoes in the late 1930s. The dome holds The Man of Fire, considered his masterpiece. It has been a World Heritage Site since 1997."},
-  s:"Museo Cabañas (Gobierno de Jalisco); UNESCO, lista 815"},
- {g:"🛍️",lat:20.67556,lng:-103.34000,
+  o:{es:"El conjunto ocupa más de dos hectáreas y tiene veintitrés patios; recorre algunos antes de llegar a la capilla. Ahí, mira hacia la cúpula: El hombre de fuego. Por estos murales, a la capilla se le conoce como la Capilla Sixtina de América.",
+     en:"The complex covers more than two hectares and has twenty-three courtyards; wander through a few before reaching the chapel. There, look up at the dome: The Man of Fire. Because of these murals, the chapel is known as the Sistine Chapel of the Americas."},
+  x:{es:"Tolsá hizo el proyecto y dejó la obra en manos de su alumno José Gutiérrez; la guerra de Independencia suspendió los trabajos. Abrió en 1810 y con el tiempo fue casa de misericordia, cuartel militar y orfanato. Para la UNESCO, El hombre de fuego representa la sumisión del ser humano a las máquinas.",
+     en:"Tolsá drew up the plans and left construction to his student José Gutiérrez; the War of Independence halted the work. It opened in 1810 and over time served as a house of mercy, a military barracks and an orphanage. UNESCO describes The Man of Fire as representing the submission of humans to machines."},
+  w:{es:"Al fondo ya se ve la cúpula del Hospicio. Debajo está la capilla con los murales de Orozco.",en:"Ahead you can already see the Hospicio's dome. Beneath it is the chapel with Orozco's murals."},
+  s:"Museo Cabañas (Gobierno de Jalisco); UNESCO, lista 815; INAH; Google Arts & Culture; placa (HMdB)"},
+ {g:"🛍️",v:"ml",lat:20.67556,lng:-103.34000,
   n:{es:"Mercado Libertad (San Juan de Dios)",en:"Libertad Market (San Juan de Dios)"},
-  h:{es:["Inaugurado el 30 dic 1958","Alejandro Zohn","Cubiertas curvas y luz natural"],en:["Opened Dec 30, 1958","Alejandro Zohn","Curved roofs, natural light"]},
-  t:{es:"Su nombre oficial es Mercado Libertad, aunque casi todos lo llaman San Juan de Dios, por el barrio y su templo. Se inauguró el 30 de diciembre de 1958 con el proyecto de Alejandro Zohn, un arquitecto nacido en Viena en 1930 y crecido en México. Sus cubiertas curvas y su luz natural lo hicieron una obra clave de la arquitectura moderna de Jalisco.",
-     en:"Its official name is Mercado Libertad, though nearly everyone calls it San Juan de Dios, after the neighborhood and its church. It opened on December 30, 1958, designed by Alejandro Zohn, an architect born in Vienna in 1930 who grew up in Mexico. Its curved roofs and natural light made it a key work of modern architecture in Jalisco."},
-  s:"Visit México; Milenio; Azteca Jalisco"}
- ],
- legs:[
-  {es:"Cruzas la avenida Hidalgo. Mira hacia arriba: las torres de la catedral miden unos sesenta y cinco metros y son el emblema de la ciudad.",en:"You are crossing Hidalgo Avenue. Look up: the cathedral towers rise about sixty-five meters and are the city's emblem."},
-  {es:"Rodeas la catedral. En 1938 recibió el título de basílica menor.",en:"You are walking around the cathedral. In 1938 it was given the title of minor basilica."},
-  {es:"El edificio de cantera frente a ti es el Palacio de Gobierno. Su historia empieza en el siglo diecisiete.",en:"The stone building ahead is the Government Palace. Its history goes back to the seventeenth century."},
-  {es:"Atraviesas la Plaza de la Liberación. Es parte de la Cruz de Plazas, el proyecto de Ignacio Díaz Morales, de 1947 a 1959, que rodeó la catedral con cuatro plazas.",en:"You are crossing Plaza de la Liberación. It is part of the Cross of Squares, Ignacio Díaz Morales's project from 1947 to 1959 that surrounded the cathedral with four squares."},
-  {es:"Detrás del teatro empieza la Plaza Tapatía. Sigue el corredor peatonal hacia el oriente.",en:"Behind the theater, Plaza Tapatía begins. Follow the pedestrian corridor east."},
-  {es:"Al fondo ya se ve la cúpula del Hospicio. Debajo está la capilla con los murales de Orozco.",en:"Ahead you can already see the Hospicio's dome. Beneath it is the chapel with Orozco's murals."},
-  {es:"Bajas hacia el mercado. Zohn ganó el proyecto cuando todavía era pasante de ingeniería.",en:"You are heading down to the market. Zohn won the commission while he was still an engineering student."}
+  h:{es:["Inaugurado el 30 dic 1958","Alejandro Zohn","Monumento Histórico Nacional"],en:["Opened Dec 30, 1958","Alejandro Zohn","National Historic Monument"]},
+  t:{es:"Su nombre oficial es Mercado Libertad, aunque casi todos lo llaman San Juan de Dios, por el barrio y su templo. Se inauguró el 30 de diciembre de 1958 con el proyecto de Alejandro Zohn, un arquitecto nacido en Viena en 1930 y crecido en México.",
+     en:"Its official name is Mercado Libertad, though nearly everyone calls it San Juan de Dios, after the neighborhood and its church. It opened on December 30, 1958, designed by Alejandro Zohn, an architect born in Vienna in 1930 who grew up in Mexico."},
+  o:{es:"Entra y mira hacia arriba: las cubiertas curvas dejan pasar la luz natural y el gran volumen descansa sobre pocos apoyos. Es buen lugar para probar comida tapatía.",
+     en:"Go in and look up: the curved roofs let in natural light, and the vast space rests on very few supports. It is a good place to try Guadalajara food."},
+  x:{es:"Es uno de los únicos tres edificios del siglo veinte en Guadalajara declarados Monumento Histórico Nacional. Se inauguró durante el gobierno de Agustín Yáñez. Zohn ganó el proyecto cuando todavía era pasante y se tituló el mismo año de la inauguración.",
+     en:"It is one of only three twentieth-century buildings in Guadalajara declared a National Historic Monument. It opened under Governor Agustín Yáñez. Zohn won the commission while still a student and graduated the same year it opened."},
+  w:{es:"Bajas hacia el mercado por la orilla de la Plaza Tapatía.",en:"You are heading down to the market along the edge of Plaza Tapatía."},
+  s:"Visit México; Milenio; Azteca Jalisco"},
+ {g:"🎺",v:"l",lat:20.6750,lng:-103.3414,
+  n:{es:"Templo de San Juan de Dios y Plaza de los Mariachis",en:"San Juan de Dios Church and Mariachi Square"},
+  h:{es:["Templo iniciado en 1726","Dedicado a la Santa Cruz","Mariachi: UNESCO 2011"],en:["Church begun in 1726","Dedicated to the Holy Cross","Mariachi: UNESCO 2011"]},
+  t:{es:"Los Hermanos Hospitalarios de San Juan de Dios empezaron a construir este templo en 1726, y está dedicado a la Santa Cruz. Junto a él, la Plaza de los Mariachis es uno de los espacios más tradicionales de la ciudad para escuchar mariachi.",
+     en:"The Hospitaller Brothers of Saint John of God began building this church in 1726, and it is dedicated to the Holy Cross. Next to it, Mariachi Square is one of the city's most traditional places to hear mariachi music."},
+  o:{es:"Fíjate en la fachada del templo, que dio nombre al barrio y al mercado. En la plaza, los grupos ofrecen canciones a los visitantes: pregunta el precio antes de pedir una.",
+     en:"Notice the church façade, which gave its name to the neighborhood and the market. In the square, bands offer songs to visitors: ask the price before requesting one."},
+  x:{es:"El mariachi, con raíces en Jalisco y el occidente de México, es Patrimonio Cultural Inmaterial de la Humanidad desde 2011. San Juan de Dios es uno de los barrios más antiguos de Guadalajara: aparece ya en planos del siglo diecisiete.",
+     en:"Mariachi, rooted in Jalisco and western Mexico, has been Intangible Cultural Heritage of Humanity since 2011. San Juan de Dios is one of Guadalajara's oldest neighborhoods: it already appears on seventeenth-century maps."},
+  w:{es:"Cruza al sur del mercado. Ahí termina el recorrido, con música.",en:"Cross to the south side of the market. The walk ends here, with music."},
+  s:"INAH, Catálogo Nacional (vía Campanas de México); Letras Históricas (UdeG); UNESCO"}
  ]},
 prg:{name:"Praga · Ciudad Vieja (prueba)",lang:"es-ES",pois:[
- {g:"🗼",lat:50.0874,lng:14.4276,
+ {g:"🏛️",v:"l",lat:50.0878,lng:14.4283,
+  n:{es:"Casa Municipal (Obecní dům)",en:"Municipal House (Obecní dům)"},
+  h:{es:["Art nouveau, 1905–1912","Independencia, 28 oct 1918","Sala Smetana"],en:["Art Nouveau, 1905–1912","Independence, Oct 28, 1918","Smetana Hall"]},
+  t:{es:"Es el gran edificio art nouveau de Praga, levantado entre 1905 y 1912 donde estuvo el palacio de la Corte Real, residencia de los reyes entre 1383 y 1485. Aquí se proclamó la República Checoslovaca el 28 de octubre de 1918.",
+     en:"This is Prague's great Art Nouveau building, put up between 1905 and 1912 on the site of the Royal Court palace, home of the kings from 1383 to 1485. The Czechoslovak Republic was proclaimed here on October 28, 1918."},
+  o:{es:"Sobre la entrada principal está el mosaico Homenaje a Praga, de Karel Špillar. Dentro, Alfons Mucha decoró la Sala del Alcalde, y la Sala Smetana, de unas mil doscientas butacas, es la mayor sala de conciertos de la ciudad.",
+     en:"Above the main entrance is the mosaic Homage to Prague by Karel Špillar. Inside, Alfons Mucha decorated the Mayor's Hall, and Smetana Hall, with about twelve hundred seats, is the city's largest concert hall."},
+  x:{es:"En noviembre de 1989, durante la Revolución de Terciopelo, aquí se reunieron el Foro Cívico y el gobierno comunista saliente. Cada 12 de mayo, aniversario de la muerte del compositor Bedřich Smetana, el festival Primavera de Praga se inaugura en esta sala con su ciclo sinfónico Mi patria.",
+     en:"In November 1989, during the Velvet Revolution, Civic Forum and the outgoing communist government met here. Every May 12, the anniversary of composer Bedřich Smetana's death, the Prague Spring festival opens in this hall with his symphonic cycle My Country."},
+  w:{es:"Junto a la Torre de la Pólvora brilla la fachada dorada de la Casa Municipal.",en:"Next to the Powder Tower shines the golden façade of the Municipal House."},
+  s:"Prague City Tourism (prague.eu); Radio Prague International; Lonely Planet; Atlas Obscura"},
+ {g:"🗼",v:"cml",lat:50.0874,lng:14.4276,
   n:{es:"Torre de la Pólvora",en:"Powder Tower"},
   h:{es:["Primera piedra: 20 mar 1475","Puerta de las coronaciones","Matěj Rejsek"],en:["First stone: Mar 20, 1475","Gate of coronations","Matěj Rejsek"]},
   t:{es:"Su primera piedra se colocó el 20 de marzo de 1475. Más que defensa, era una puerta de prestigio hacia la Ciudad Vieja: por aquí entraban las procesiones de coronación de los reyes de Bohemia. La obra la continuó el maestro Matěj Rejsek.",
      en:"Its first stone was laid on March 20, 1475. More than a defense, it was a prestigious gateway into the Old Town: the coronation processions of Bohemian kings entered here. Master builder Matěj Rejsek carried the work forward."},
-  s:"Radio Prague International; Ancient History Sites"},
- {g:"🎼",lat:50.0857,lng:14.4235,
+  o:{es:"Mira la decoración gótica de la fachada: imita a la Torre del Puente de la Ciudad Vieja, obra de Peter Parler, que verás al final del recorrido. Desde aquí empieza la Ruta Real hacia el Castillo.",
+     en:"Look at the Gothic decoration on the façade: it imitates the Old Town Bridge Tower by Peter Parler, which you will see at the end of the walk. The Royal Route to the Castle starts here."},
+  x:{es:"Cuando la Ciudad Nueva se unió a Praga, las murallas entre ambas dejaron de servir y la torre se usó como almacén de pólvora; de ahí su nombre. Era una de las trece puertas de la Ciudad Vieja.",
+     en:"When the New Town joined Prague, the walls between them lost their purpose and the tower was used to store gunpowder; hence its name. It was one of the Old Town's thirteen gates."},
+  w:{es:"Estás en el límite entre la Ciudad Vieja y la Ciudad Nueva. La torre oscura es la puerta.",en:"You are on the border between the Old Town and the New Town. The dark tower is the gate."},
+  s:"Radio Prague International; Ancient History Sites; Frommer's"},
+ {g:"🎓",v:"l",lat:50.0861,lng:14.4228,
+  n:{es:"Carolinum (Universidad Carolina)",en:"Carolinum (Charles University)"},
+  h:{es:["Fundada en 1348","La más antigua de Europa Central","Aula Magna"],en:["Founded 1348","Oldest in Central Europe","Aula Magna"]},
+  t:{es:"Carlos IV fundó la Universidad Carolina en 1348. Es la universidad más antigua de Europa Central, la primera al norte de los Alpes y al este de París. Este conjunto forma parte de ella desde 1383, cuando el rey Venceslao IV, hijo del fundador, consiguió aquí un palacio para alojar a estudiantes.",
+     en:"Charles IV founded Charles University in 1348. It is the oldest university in Central Europe, the first north of the Alps and east of Paris. This complex has belonged to it since 1383, when King Wenceslas IV, the founder's son, secured a palace here to house students."},
+  o:{es:"Su aspecto actual es sobre todo barroco. Dentro, el Aula Magna se usa para las graduaciones y las ceremonias oficiales.",
+     en:"Its current look is mostly Baroque. Inside, the Aula Magna is used for graduations and official ceremonies."},
+  x:{es:"Al principio la universidad no tenía edificio: los estudiantes vivían y comían en casa de sus profesores, y las clases se daban en iglesias y monasterios. El Carolinum es el edificio universitario más antiguo que se conserva en Praga y sigue siendo la sede del rector.",
+     en:"At first the university had no building: students lived and ate at their professors' homes, and classes were held in churches and monasteries. The Carolinum is the oldest surviving university building in Prague and remains the rector's seat."},
+  w:{es:"Caminas por Celetná, el primer tramo de la Ruta Real. Al llegar a la plaza Ovocný trh verás la universidad.",en:"You are walking along Celetná, the first stretch of the Royal Route. At Ovocný trh square you will see the university."},
+  s:"Prague City Tourism (prague.eu); Wikipedia, Charles University"},
+ {g:"🎼",v:"ml",lat:50.0857,lng:14.4235,
   n:{es:"Teatro de los Estados",en:"Estates Theatre"},
   h:{es:["Abrió en 1783","Don Giovanni, 29 oct 1787","La clemenza di Tito, 1791"],en:["Opened 1783","Don Giovanni, Oct 29, 1787","La clemenza di Tito, 1791"]},
   t:{es:"Abrió en 1783 como Teatro Nostitz. Aquí se estrenó Don Giovanni, de Mozart, el 29 de octubre de 1787. Cuatro años después, Praga también vio el estreno de La clemenza di Tito.",
      en:"It opened in 1783 as the Nostitz Theatre. Mozart's Don Giovanni premiered here on October 29, 1787. Four years later, Prague also saw the premiere of La clemenza di Tito."},
-  s:"Wikipedia, Timeline of Prague"},
- {g:"⛪",lat:50.0875,lng:14.4226,
+  o:{es:"Rodea el edificio verde y blanco e imagina a Mozart dirigiendo aquí su ópera ante el público de Praga.",
+     en:"Walk around the green-and-white building. Imagine Mozart conducting his opera here before a Prague audience."},
+  x:{es:"La relación de Mozart con Praga fue especial: en enero de 1787 estrenó también aquí, en la ciudad, su Sinfonía número 38, conocida como Sinfonía Praga. Mozart tocó además en el Clementinum, que verás más adelante.",
+     en:"Mozart had a special bond with Prague: in January 1787 he also premiered his Symphony No. 38 in this city, known as the Prague Symphony. Mozart also played at the Clementinum, which you will see later on."},
+  w:{es:"El edificio verde y blanco, al sur de la plaza Ovocný trh, es el teatro.",en:"The green-and-white building, south of Ovocný trh square, is the theatre."},
+  s:"Wikipedia, Timeline of Prague; Prague City Tourism"},
+ {g:"⛪",v:"cml",lat:50.0875,lng:14.4226,
   n:{es:"Iglesia de Nuestra Señora de Týn",en:"Church of Our Lady before Týn"},
-  h:{es:["Gótica","Siglo XIV","Torres de 80 m"],en:["Gothic","14th century","80 m towers"]},
-  t:{es:"Esta iglesia gótica es el templo principal de esta parte de la ciudad desde el siglo catorce. Sus dos torres puntiagudas miden unos ochenta metros.",
-     en:"This Gothic church has been the main church of this part of the city since the fourteenth century. Its two pointed towers stand about eighty meters tall."},
-  s:"Wikipedia, Old Town Square"},
- {g:"🗿",lat:50.0877,lng:14.4213,
-  n:{es:"Monumento a Jan Hus",en:"Jan Hus Memorial"},
-  h:{es:["6 jul 1915","Ladislav Šaloun","500 años de su muerte"],en:["July 6, 1915","Ladislav Šaloun","500 years since his death"]},
+  h:{es:["Gótica, siglo XIV","Torres de 80 m","Tumba de Tycho Brahe"],en:["Gothic, 14th century","80 m towers","Tycho Brahe's tomb"]},
+  t:{es:"Esta iglesia gótica es el templo principal de esta parte de la ciudad desde el siglo catorce. Sus dos torres puntiagudas miden unos ochenta metros. Dentro está la tumba del astrónomo danés Tycho Brahe, que murió en 1601 al servicio del emperador Rodolfo II.",
+     en:"This Gothic church has been the main church of this part of the city since the fourteenth century. Its two pointed towers stand about eighty meters tall. Inside is the tomb of Danish astronomer Tycho Brahe, who died in 1601 in the service of Emperor Rudolf II."},
+  o:{es:"Fíjate en que la iglesia queda medio oculta detrás de la Escuela de Týn, de cuatro pisos. Para entrar, pasa por el tercer arco de la escuela, contando desde la izquierda. La lápida de Brahe, con su efigie, está detrás del púlpito principal.",
+     en:"Notice that the church is half hidden behind the four-story Týn School. To get in, go through the third arch of the school, counting from the left. Brahe's tombstone, with his effigy, is behind the main pulpit."},
+  x:{es:"El nombre viene del patio de Týn, que está detrás. Por fuera es gótica, pero dentro domina el barroco: el altar mayor tiene obras del pintor Karel Škréta. De noche, la iluminación de su fachada domina toda la plaza.",
+     en:"The name comes from the Týn Courtyard behind it. Outside it is Gothic, but inside the Baroque takes over: the main altar holds works by painter Karel Škréta. At night, its floodlit façade dominates the whole square."},
+  w:{es:"Entras a la Plaza de la Ciudad Vieja. Mira las dos torres negras: son tu siguiente parada.",en:"You are entering Old Town Square. Look at the two black spires: they are your next stop."},
+  s:"Wikipedia, Old Town Square; Frommer's; Lonely Planet"},
+ {g:"🗿",v:"ml",lat:50.0877,lng:14.4213,
+  n:{es:"Plaza de la Ciudad Vieja y monumento a Jan Hus",en:"Old Town Square and Jan Hus Memorial"},
+  h:{es:["Mercado desde el siglo X","Estatua de 1915","27 cruces en el suelo"],en:["Market since the 10th century","1915 statue","27 crosses in the pavement"]},
   t:{es:"Jan Hus fue un reformador religioso que murió en la hoguera en Constanza; su muerte desató las guerras husitas. La estatua, de estilo art nouveau, es obra de Ladislav Šaloun y se inauguró el 6 de julio de 1915, a quinientos años de su muerte.",
      en:"Jan Hus was a religious reformer burned at the stake in Konstanz; his death sparked the Hussite Wars. The Art Nouveau statue by Ladislav Šaloun was unveiled on July 6, 1915, five hundred years after his death."},
-  s:"Wikipedia, Old Town Square; Lonely Planet"},
- {g:"🕰️",lat:50.0870,lng:14.4209,
+  o:{es:"Mira el suelo frente al antiguo Ayuntamiento: veintisiete cruces recuerdan a los nobles checos decapitados aquí en 1621. En el pavimento también está marcado el meridiano de Praga.",
+     en:"Look at the pavement in front of the Old Town Hall: twenty-seven crosses commemorate the Czech noblemen beheaded here in 1621. The Prague meridian is also marked in the pavement."},
+  x:{es:"La plaza fue mercado desde el siglo diez, en un cruce de rutas comerciales europeas. Por aquí pasaban las procesiones de coronación rumbo al Castillo. Las cruces se marcaron en el suelo por primera vez en 1904.",
+     en:"The square was a marketplace from the tenth century, at a crossroads of European trade routes. Coronation processions passed through here on their way to the Castle. The crosses were first marked in the pavement in 1904."},
+  w:{es:"Caminas hacia el centro de la plaza, donde se alza un gran monumento de bronce oscuro.",en:"You are walking to the middle of the square, where a large dark bronze monument rises."},
+  s:"Prague City Tourism (prague.eu); Wikipedia, Old Town Square; Lonely Planet"},
+ {g:"⛪",v:"l",lat:50.0881,lng:14.4197,
+  n:{es:"Iglesia de San Nicolás (Ciudad Vieja)",en:"St Nicholas Church (Old Town)"},
+  h:{es:["Barroca, década de 1730","Kilian Dientzenhofer","Antes oculta por una casa"],en:["Baroque, 1730s","Kilian Dientzenhofer","Once hidden by a house"]},
+  t:{es:"Esta iglesia barroca, en la esquina noroeste de la plaza, la construyó Kilian Dientzenhofer en la década de 1730. No hay que confundirla con su homónima del barrio de Malá Strana, al otro lado del río.",
+     en:"This Baroque church in the square's northwest corner was built by Kilian Dientzenhofer in the 1730s. Don't confuse it with its namesake in the Malá Strana district across the river."},
+  o:{es:"Mira su fachada blanca, llena de movimiento. A su lado, el Palacio Kinský tiene la fachada rococó más fina de Praga, terminada en 1765 por el mismo arquitecto.",
+     en:"Look at its white, dynamic façade. Next to it, the Kinský Palace has Prague's finest Rococo façade, completed in 1765 by the same architect."},
+  x:{es:"Durante siglos, una casa medieval se alzaba frente a la iglesia y tapaba su vista. Se demolió en la renovación urbana de la década de 1890, que también abrió la calle que hoy se llama Pařížská.",
+     en:"For centuries, a medieval house stood in front of the church and blocked the view. It was demolished in the urban renewal of the 1890s, which also opened the street now called Pařížská."},
+  w:{es:"Cruza hacia la esquina noroeste de la plaza, donde está la cúpula verde.",en:"Cross to the northwest corner of the square, where the green dome stands."},
+  s:"Lonely Planet; Prague City Tourism (prague.eu)"},
+ {g:"🕰️",v:"cml",lat:50.0870,lng:14.4209,
   n:{es:"Reloj astronómico (Orloj)",en:"Astronomical Clock (Orloj)"},
   h:{es:["1410","Mikuláš de Kadaň y Jan Šindel","El más antiguo que sigue en marcha"],en:["1410","Mikuláš of Kadaň & Jan Šindel","Oldest still running"]},
   t:{es:"Se instaló en 1410. Lo hicieron el relojero Mikuláš de Kadaň y Jan Šindel, profesor de matemáticas y astronomía de la Universidad Carolina. Es el reloj astronómico más antiguo del mundo que sigue funcionando. El calendario y las figuras móviles se añadieron después.",
      en:"It was installed in 1410, built by clockmaker Mikuláš of Kadaň and Jan Šindel, a professor of mathematics and astronomy at Charles University. It is the oldest astronomical clock in the world still in operation. The calendar dial and moving figures were added later."},
-  s:"Linda Hall Library; Wikipedia, Prague astronomical clock"},
- {g:"🏰",lat:50.0864,lng:14.4136,
+  o:{es:"Espera a la hora en punto: la Muerte, un esqueleto, toca la campana y gira su reloj de arena, y los doce apóstoles desfilan por las ventanas de arriba. A los lados verás también a la Vanidad, con un espejo, y a la Avaricia, con su bolsa de dinero.",
+     en:"Wait for the top of the hour: Death, a skeleton, rings its bell and turns its hourglass, and the twelve Apostles parade past the windows above. At the sides you will also see Vanity, with a mirror, and Greed, with his money bag."},
+  x:{es:"El reloj sufrió graves daños el 7 y el 8 de mayo de 1945, durante el levantamiento de Praga. El antiguo Ayuntamiento que lo sostiene se fundó en 1338, y su torre, de unos sesenta metros, ofrece una de las mejores vistas de la plaza.",
+     en:"The clock was heavily damaged on May 7 and 8, 1945, during the Prague uprising. The Old Town Hall that holds it was founded in 1338, and its tower, about sixty meters high, offers one of the best views of the square."},
+  w:{es:"El reloj está en el muro sur del Ayuntamiento. La torre se puede subir y tiene vista panorámica de la Ciudad Vieja.",en:"The clock is on the south wall of the Old Town Hall. You can climb the tower for a panoramic view of the Old Town."},
+  s:"Linda Hall Library; Wikipedia, Prague astronomical clock; Lonely Planet; prague.eu"},
+ {g:"📚",v:"l",lat:50.0864,lng:14.4161,
+  n:{es:"Clementinum",en:"Clementinum"},
+  h:{es:["Jesuitas, 1556","Clima registrado desde 1775","Biblioteca barroca"],en:["Jesuits, 1556","Weather records since 1775","Baroque Library"]},
+  t:{es:"Los jesuitas fundaron este colegio en 1556. Es uno de los conjuntos de edificios más grandes de Europa, con más de dos hectáreas. Desde 1775 se registra aquí el clima sin interrupción: es la estación meteorológica con registro continuo más antigua de Europa Central.",
+     en:"The Jesuits founded this college in 1556. It is one of the largest building complexes in Europe, covering more than two hectares. Weather has been recorded here without interruption since 1775: it is the oldest continuously recording weather station in Central Europe."},
+  o:{es:"Busca la Torre Astronómica, de sesenta y ocho metros, terminada en 1722. Con visita guiada se ve la Biblioteca Barroca, con frescos de Josef Hiebel, globos antiguos y más de veintisiete mil volúmenes.",
+     en:"Look for the Astronomical Tower, sixty-eight meters tall, completed in 1722. A guided tour shows the Baroque Library, with frescoes by Josef Hiebel, historic globes and more than twenty-seven thousand volumes."},
+  x:{es:"Desde 1842, al mediodía se agitaba una bandera desde la galería de la torre para marcar la hora a la ciudad. Mozart tocó aquí en varias ocasiones y Albert Einstein dio conferencias.",
+     en:"From 1842, a flag was waved from the tower's gallery at noon to signal the time to the city. Mozart played here on several occasions, and Albert Einstein gave lectures."},
+  w:{es:"Sigue por la calle Karlova, el tramo de la Ruta Real que lleva al río.",en:"Follow Karlova Street, the stretch of the Royal Route that leads to the river."},
+  s:"Prague City Tourism (prague.eu); Universidad Carolina; ČHMÚ; Radio Prague International"},
+ {g:"🏰",v:"ml",lat:50.0864,lng:14.4136,
   n:{es:"Torre del Puente de la Ciudad Vieja",en:"Old Town Bridge Tower"},
   h:{es:["Peter Parler","Décadas de 1370 y 1380","Mirador sobre el río"],en:["Peter Parler","1370s–1380s","River lookout"]},
   t:{es:"La levantaron Peter Parler y su taller en las décadas de 1370 y 1380 para proteger la entrada del puente. Junto con la Torre de la Pólvora, es lo que queda intacto de las fortificaciones de la Ciudad Vieja.",
      en:"Peter Parler and his workshop built it in the 1370s and 1380s to guard the bridge entrance. Together with the Powder Tower, it is what remains intact of the Old Town fortifications."},
-  s:"Universidad Carolina (Charles 700); Barceló Guía"},
- {g:"🌉",lat:50.0865,lng:14.4114,
+  o:{es:"En la fachada que mira a la ciudad verás sentados a Carlos IV y a su hijo Venceslao IV, y entre ellos a San Vito, patrón del puente. Más arriba están San Procopio y San Segismundo.",
+     en:"On the façade facing the city you will see Charles IV and his son Wenceslas IV seated, with Saint Vitus, the bridge's patron, between them. Higher up are Saint Procopius and Saint Sigismund."},
+  x:{es:"Desde su mirador se ve el río Moldava y el centro histórico. Detrás de la torre está el Museo del Puente de Carlos, en la iglesia de San Francisco de Asís; junto a ella se puede ver cómo era el empedrado del antiguo puente románico.",
+     en:"From its lookout you can see the Vltava River and the historic center. Behind the tower is the Charles Bridge Museum, in the Church of St. Francis of Assisi; next to it you can see what the old Romanesque bridge paving looked like."},
+  w:{es:"Vas hacia el río Moldava. Ahí espera la torre que custodia el puente más famoso de la ciudad.",en:"You are heading toward the Vltava River, where a tower guards the city's most famous bridge."},
+  s:"Universidad Carolina (Charles 700); prague.eu; Visit Czechia; Barceló Guía"},
+ {g:"🌉",v:"cml",lat:50.0865,lng:14.4114,
   n:{es:"Puente de Carlos",en:"Charles Bridge"},
-  h:{es:["9 jul 1357, 5:31","135797531","Sustituyó al puente de Judit"],en:["July 9, 1357, 5:31 am","135797531","Replaced Judith Bridge"]},
-  t:{es:"Según la tradición, Carlos IV puso la primera piedra el 9 de julio de 1357 a las cinco y treinta y uno de la mañana. Escrito en cifras forma un palíndromo, uno tres cinco siete nueve siete cinco tres uno, elegido por sus astrólogos. Sustituyó al puente de Judit, que se derrumbó en 1342.",
-     en:"Tradition says Charles IV laid the first stone on July 9, 1357, at 5:31 in the morning. Written as digits it makes a palindrome, one three five seven nine seven five three one, chosen by his astrologers. It replaced the Judith Bridge, which collapsed in 1342."},
-  s:"Visit Czechia; Wikipedia, History of Prague"}
- ],
- legs:[
-  {es:"Caminas por Celetná, el primer tramo de la Ruta Real, el camino ceremonial de los reyes hasta el Castillo de Praga.",en:"You are walking along Celetná, the first stretch of the Royal Route, the kings' ceremonial way to Prague Castle."},
-  {es:"Dato de camino: en enero de 1787 Mozart estrenó en Praga también su Sinfonía Praga.",en:"On the way: in January 1787 Mozart also premiered his Prague Symphony in this city."},
-  {es:"Entras a la Plaza de la Ciudad Vieja. Frente al antiguo Ayuntamiento hay un memorial a los ejecutados aquí por los Habsburgo tras la batalla de la Montaña Blanca.",en:"You are entering Old Town Square. In front of the Old Town Hall there is a memorial to those executed here by the Habsburgs after the Battle of White Mountain."},
-  {es:"El reloj está en el muro sur del Ayuntamiento. La torre se puede subir y tiene vista panorámica de la Ciudad Vieja.",en:"The clock is on the south wall of the Old Town Hall. You can climb the tower for a panoramic view of the Old Town."},
-  {es:"Vas hacia el río Moldava. Ahí espera la torre que custodia el puente más famoso de la ciudad.",en:"You are heading toward the Vltava River, where a tower guards the city's most famous bridge."},
-  {es:"Detrás de la torre está el Museo del Puente de Carlos, en la iglesia de San Francisco de Asís.",en:"Behind the tower is the Charles Bridge Museum, inside the Church of St. Francis of Assisi."}
+  h:{es:["9 jul 1357, 5:31","135797531","30 estatuas de santos"],en:["July 9, 1357, 5:31 am","135797531","30 statues of saints"]},
+  t:{es:"Según la tradición, Carlos IV puso la primera piedra el 9 de julio de 1357 a las cinco y treinta y uno de la mañana. Escrito en cifras forma un palíndromo, uno tres cinco siete nueve siete cinco tres uno, elegido por sus astrólogos. Sustituyó al puente de Judit, dañado por una inundación en 1342.",
+     en:"Tradition says Charles IV laid the first stone on July 9, 1357, at 5:31 in the morning. Written as digits it makes a palindrome, one three five seven nine seven five three one, chosen by his astrologers. It replaced the Judith Bridge, damaged by a flood in 1342."},
+  o:{es:"A lo largo del puente hay treinta estatuas y grupos de santos, colocados entre 1683 y 1928. Desde 1965, copias han ido sustituyendo a los originales de arenisca, desgastados por el clima.",
+     en:"Along the bridge stand thirty statues and groups of saints, placed between 1683 and 1928. Since 1965, copies have been replacing the weather-worn sandstone originals."},
+  x:{es:"La obra se terminó en 1402. Durante siglos se llamó simplemente Puente de Piedra o Puente de Praga; el nombre de Puente de Carlos se popularizó hacia 1870. Es el puente más antiguo que se conserva en la ciudad.",
+     en:"It was completed in 1402. For centuries it was simply called the Stone Bridge or Prague Bridge; the name Charles Bridge caught on around 1870. It is the oldest surviving bridge in the city."},
+  w:{es:"Cruzas bajo la torre gótica que custodia la entrada: estás por pisar el puente más famoso de Praga.",en:"You are passing under the Gothic tower that guards the entrance: you are about to step onto Prague's most famous bridge."},
+  s:"Visit Czechia; prague.eu; Wikipedia, History of Prague; Expats.cz"},
+ {g:"✨",v:"l",lat:50.08668,lng:14.41025,
+  n:{es:"Estatua de San Juan Nepomuceno",en:"Statue of St John of Nepomuk"},
+  h:{es:["1683, la más antigua","De bronce","Error de cronista"],en:["1683, the oldest","Bronze","A chronicler's mistake"]},
+  t:{es:"Es la estatua más antigua del puente y la más famosa. Se colocó en 1683, en el lado norte, y a diferencia de las demás es de bronce, por eso sigue siendo original. La esculpió Jan Brokoff.",
+     en:"This is the bridge's oldest and most famous statue. It was placed in 1683 on the north side and, unlike the others, it is bronze, which is why it is still the original. It was sculpted by Jan Brokoff."},
+  o:{es:"Busca la figura con halo de estrellas, más o menos a la mitad del puente. Desde aquí, mira hacia el Castillo de Praga, al otro lado del río: es el destino final de la Ruta Real.",
+     en:"Look for the figure with a halo of stars, roughly halfway across the bridge. From here, look toward Prague Castle across the river: it is the final destination of the Royal Route."},
+  x:{es:"Se levantó para lo que se creía el aniversario trescientos de la muerte del santo, pero un error en una crónica adelantó la fecha diez años. El modelo de barro de Matthias Rauchmiller se conserva en la Galería Nacional de Praga.",
+     en:"It was erected for what was thought to be the three hundredth anniversary of the saint's death, but an error in a chronicle put the date ten years early. Matthias Rauchmiller's clay model is kept in the National Gallery Prague."},
+  w:{es:"Avanza por el puente hacia Malá Strana. Busca una estatua de bronce oscuro con estrellas.",en:"Walk along the bridge toward Malá Strana. Look for a dark bronze statue with stars."},
+  s:"prague.eu; Expats.cz; Wikipedia"}
  ]}
 };
 
@@ -234,7 +387,7 @@ function lineInfo(p,line){let best={d:1e12,t:0,i:0},acc=0,tot=0,lens=[];for(let 
 
 /* ============ ESTADO ============ */
 let tour,key="gdl",map,legLines=[],legGeoms=[],pins=[],meMk=null,accC=null,toLine=null;
-let st={running:false,mode:"gps",lang:"es-en",auto:true,next:0,visited:new Set(),legDone:new Set(),pos:null,watch:null,sim:null,offWarned:false,cardOpen:null};
+let st={ver:"m",running:false,mode:"gps",lang:"es-en",auto:true,next:0,visited:new Set(),legDone:new Set(),pos:null,watch:null,sim:null,offWarned:false,cardOpen:null};
 
 /* ============ MAPA ============ */
 function initMap(){
@@ -284,8 +437,10 @@ function speakQueue(items,onEnd){
   step();
 }
 function sentences(t){return t.match(/[^.!?]+[.!?]+/g)||[t]}
-function poiItems(i){const p=tour.pois[i],out=[];langsFor().forEach(l=>{out.push({lang:l,text:p.n[l]+"."});sentences(p.t[l]).forEach(s=>out.push({lang:l,text:s.trim()}))});return out}
-function legItems(i){const g=tour.legs[i],out=[];langsFor().forEach(l=>out.push({lang:l,text:g[l]}));return out}
+const LBL={o:{es:"Qué observar.",en:"What to look for."},x:{es:"Más historia.",en:"More history."}};
+function blocks(p){const b=["t"];if(st.ver!=="c")b.push("o");if(st.ver==="l")b.push("x");return b}
+function poiItems(i){const p=tour.pois[i],out=[];langsFor().forEach(l=>{out.push({lang:l,text:p.n[l]+"."});blocks(p).forEach(k=>{if(k!=="t")out.push({lang:l,text:LBL[k][l]});sentences(p[k][l]).forEach(s=>out.push({lang:l,text:s.trim()}))})});return out}
+function legItems(i){const g=tour.pois[i+1].w,out=[];langsFor().forEach(l=>out.push({lang:l,text:g[l]}));return out}
 function stopSpeech(){if(synth)synth.cancel();$("cap").style.display="none"}
 
 /* ============ TARJETA AUDIOVISUAL ============ */
@@ -293,7 +448,8 @@ function openCard(i,auto){
   const p=tour.pois[i],L1=st.lang==="en"?"en":"es";st.cardOpen=i;
   $("cGl").textContent=p.g;$("cTt").textContent=(i+1)+". "+p.n[L1];
   $("cHl").innerHTML=p.h[L1].map(x=>`<span>${x}</span>`).join("");
-  $("cTx").innerHTML=langsFor().map(l=>`<p><span class="lgk">${l.toUpperCase()}</span>${p.t[l]}</p>`).join("");
+  const H={t:{es:"Historia",en:"History"},o:{es:"Qué observar",en:"What to look for"},x:{es:"Más historia",en:"More history"}};
+  $("cTx").innerHTML=blocks(p).map(k=>`<h4>${H[k][L1]}</h4>`+langsFor().map(l=>`<p><span class="lgk">${l.toUpperCase()}</span>${p[k][l]}</p>`).join("")).join("");
   $("cSr").textContent="Fuentes: "+p.s;
   $("card").classList.add("show");
   if(auto&&st.auto)speakQueue(poiItems(i),()=>{if(st.sim)st.sim.hold=false});
@@ -338,9 +494,11 @@ function onPos(pos,acc){
     if(d<=R_ARRIVE&&(acc||0)<60){arrive(i);return}}
   /* historia de trayecto */
   const leg=st.next-1;
-  if(leg>=0&&!st.legDone.has(leg)&&!(synth&&synth.speaking)){
+  if(leg>=0&&leg<legGeoms.length&&!st.legDone.has(leg)&&!(synth&&synth.speaking)){
     const li=lineInfo(pos,legGeoms[leg]);
-    if(li.d<R_OFFROUTE&&li.frac>=LEG_STORY_AT&&dNext>R_NEAR){st.legDone.add(leg);closeCard();toast("En el camino…");if(st.auto)speakQueue(legItems(leg));}
+    const prevP=tour.pois[leg],dPrev=hav(pos,[prevP.lat,prevP.lng]),legLen=hav([prevP.lat,prevP.lng],[np.lat,np.lng]);
+    /* tramos cortos: la historia se cuenta al salir de la parada anterior */
+    if(li.d<R_OFFROUTE&&((li.frac>=LEG_STORY_AT&&dNext>R_NEAR)||(legLen<2*R_NEAR+40&&dPrev>R_ARRIVE&&dNext>R_ARRIVE))){st.legDone.add(leg);closeCard();toast("En el camino…");if(st.auto)speakQueue(legItems(leg));}
   }
   /* aproximación y desvío */
   if(dNext<=R_NEAR&&dNext>R_ARRIVE)$("status").textContent="Casi llegas: a "+fmtD(dNext);
@@ -385,11 +543,11 @@ function stopSim(keep){if(st.sim){clearInterval(st.sim.timer);st.sim=null}if(!ke
 
 /* ============ CONTROLES ============ */
 function setTour(k,keepRunning){
-  key=k;tour=TOURS[k];$("tourSel").value=k;
+  key=k;tour={name:TOURS[k].name,lang:TOURS[k].lang,pois:TOURS[k].pois.filter(p=>p.v.includes(st.ver))};$("tourSel").value=k;
   const run=st.running&&keepRunning;
   st.next=0;st.prevPos=null;st.visited=new Set();st.legDone=new Set();st.offWarned=false;closeCard();stopSpeech();
   if(toLine){toLine.remove();toLine=null}
-  drawTour();renderList();updatePanel();
+  drawTour();renderList();updatePanel();verInfo();
   if(!run){st.running=false;$("startBtn").textContent="Iniciar tour";$("playBtn").disabled=true}
 }
 function renderList(){$("list").innerHTML=tour.pois.map((p,i)=>`<div class="${st.visited.has(i)?"done":""}" data-i="${i}"><span class="k">${st.visited.has(i)?"✓":i+1}</span><span>${p.n[st.lang==="en"?"en":"es"]}<br><small style="color:var(--mut)">${p.h[st.lang==="en"?"en":"es"].join(" · ")}</small></span></div>`).join("");
@@ -397,7 +555,12 @@ function renderList(){$("list").innerHTML=tour.pois.map((p,i)=>`<div class="${st
 $("tourSel").innerHTML=Object.keys(TOURS).map(k=>`<option value="${k}">${TOURS[k].name}</option>`).join("");
 $("tourSel").onchange=e=>{stopSim();setTour(e.target.value,false);stopGPS()};
 $("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("modeSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.mode=b.dataset.m;if(st.running){stopSim();stopGPS();st.mode==="gps"?startGPS():startSim()}};
-$("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("langSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.lang=b.dataset.l;updatePanel();renderList()};
+$("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("langSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.lang=b.dataset.l;updatePanel();renderList();verInfo()};
+$("verSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("verSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.ver=b.dataset.v;stopSim();stopGPS();setTour(key,false);$("status").textContent="Versión "+b.textContent.toLowerCase()+" lista. Pulsa «Iniciar tour».";};
+function verInfo(){let d=0;const P=tour.pois;for(let i=0;i<P.length-1;i++)d+=hav([P[i].lat,P[i].lng],[P[i+1].lat,P[i+1].lng]);
+  let w=0;P.forEach(p=>blocks(p).forEach(k=>w+=p[k].es.split(/\s+/).length));P.slice(1).forEach(p=>w+=p.w.es.split(/\s+/).length);
+  const nl=st.lang==="es-en"?2:1,walk=d*1.25/WALK_MS/60,talk=w*nl/150,stay=P.length*(st.ver==="c"?2:st.ver==="m"?4:7);
+  $("verInfo").textContent=`${P.length} paradas · ${fmtD(d*1.25)} · ≈ ${Math.round((walk+talk+stay)/5)*5} min`;}
 $("autoChk").onchange=e=>st.auto=e.target.checked;
 $("listBtn").onclick=()=>$("list").classList.toggle("show");
 $("playBtn").onclick=()=>{const i=Math.max(0,Math.min(tour.pois.length-1,st.visited.size?[...st.visited].pop():st.next));openCard(i,false);speakQueue(poiItems(i))};
