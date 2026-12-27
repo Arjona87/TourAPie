@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tour a pie v2.0 · Prototipo</title>
+<meta name="claude:search" content="tour a pie, free walking tour, Guadalajara Centro Histórico, Praga Ciudad Vieja, mapa, GPS, narración español inglés, prototipo TAPAT-IA 2.0">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2329;--mut:#5e6872;--acc:#b5482a;--acc2:#1f6f78;--line:#e2ddd3;--ok:#2e7d4f}
+@media (prefers-color-scheme:dark){:root{--bg:#15181b;--card:#1e2226;--ink:#eef0f2;--mut:#9aa4ad;--acc:#e0714f;--acc2:#4fb3bd;--line:#30363c;--ok:#5cc28a}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:15px;margin:0;flex:1;font-weight:650}
+header small{color:var(--mut);font-weight:400}
+select,button{font:inherit;color:inherit}
+select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:52vw}
+#map{flex:1;min-height:42vh;position:relative}
+#map.notiles{background:repeating-linear-gradient(0deg,transparent 0 39px,var(--line) 39px 40px),repeating-linear-gradient(90deg,transparent 0 39px,var(--line) 39px 40px),var(--bg)}
+.notice{position:absolute;z-index:500;left:52px;right:8px;top:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--mut);box-shadow:0 2px 8px #0002}
+.notice b{color:var(--ink)}
+#panel{background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 11px;cursor:pointer}
+.seg button.on{background:var(--acc2);color:#fff}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--acc);color:#fff;font-weight:650;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+#next{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#next .nm{font-weight:650}
+#next .dst{color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .4s}
+#status{font-size:12.5px;color:var(--mut);min-height:1.2em}
+label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+#cap{position:absolute;z-index:600;left:8px;right:8px;bottom:8px;background:#000c;color:#fff;border-radius:10px;padding:8px 11px;font-size:14px;display:none}
+#cap .lg{font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.06em;margin-right:6px}
+#toast{position:absolute;z-index:650;left:50%;top:56px;transform:translateX(-50%);background:var(--acc2);color:#fff;border-radius:999px;padding:7px 14px;font-size:13px;display:none;max-width:92%;text-align:center}
+#card{position:fixed;inset:0;z-index:900;background:#0007;display:none;align-items:flex-end;justify-content:center}
+#card.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:86vh;overflow:auto;border-radius:16px 16px 0 0;padding:0 0 calc(14px + env(safe-area-inset-bottom))}
+.hero{height:150px;display:flex;align-items:flex-end;padding:14px 16px;color:#fff;position:relative;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.hero .gl{position:absolute;right:14px;top:10px;font-size:64px;opacity:.9}
+.hero h2{margin:0;font-size:21px;line-height:1.2;text-shadow:0 1px 3px #0005}
+.hero .ph{position:absolute;left:16px;top:12px;font-size:11px;background:#0004;border-radius:6px;padding:2px 7px}
+.sb{padding:12px 16px;display:grid;gap:10px}
+.hl{display:flex;flex-wrap:wrap;gap:6px}.hl span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px}
+.txt{color:var(--ink)}.txt p{margin:0 0 8px}.txt .lgk{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--acc2);margin-right:6px}
+.src{font-size:11.5px;color:var(--mut)}
+.draft{font-size:11.5px;color:var(--acc);font-weight:600}
+#list{display:none;max-height:32vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+#list.show{display:block}
+#list div{padding:8px 10px;border-bottom:1px solid var(--line);display:flex;gap:8px;cursor:pointer}
+#list div:last-child{border:0}#list .k{width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px;flex:none}
+#list .done .k{background:var(--ok);color:#fff}
+.pin{width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font:700 12px/26px system-ui;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px #0006}
+.pin.done{background:var(--ok)}.pin.nx{background:var(--acc2);transform:scale(1.15)}
+.me{width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e855,0 1px 4px #0006}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Tour a pie <small>v2.0 · prototipo</small></h1>
+    <select id="tourSel" aria-label="Ruta"></select>
+  </header>
+  <div id="map"><div id="toast"></div><div id="cap"></div></div>
+  <div id="panel">
+    <div class="row">
+      <div class="seg" id="modeSeg"><button data-m="gps" class="on">GPS real</button><button data-m="sim">Simulación</button></div>
+      <div class="seg" id="langSeg"><button data-l="es">ES</button><button data-l="es-en" class="on">ES → EN</button><button data-l="en">EN</button></div>
+    </div>
+    <div id="next"><span class="nm">Pulsa «Iniciar tour»</span><span class="dst"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div id="status"></div>
+    <div class="row">
+      <button class="btn" id="startBtn">Iniciar tour</button>
+      <button class="btn ghost" id="playBtn" disabled>▶ Escuchar parada</button>
+      <button class="btn ghost" id="listBtn">Paradas</button>
+      <label class="tg"><input type="checkbox" id="autoChk" checked> Narración automática</label>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="card" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="hero"><span class="ph">Foto oficial pendiente · Secretaría de Turismo</span><span class="gl" id="cGl"></span><h2 id="cTt"></h2></div>
+    <div class="sb">
+      <div class="hl" id="cHl"></div>
+      <div class="txt" id="cTx"></div>
+      <div class="draft">Borrador de contenido · pendiente de validación institucional</div>
+      <div class="src" id="cSr"></div>
+      <div class="row">
+        <button class="btn" id="cPlay">▶ Escuchar</button>
+        <button class="btn ghost" id="cStop">■ Detener</button>
+        <button class="btn ghost" id="cClose">Seguir caminando</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+"use strict";
+/* ============ CONTENIDO (borrador; validar con la Secretaría) ============ */
+const TOURS={
+gdl:{name:"Guadalajara · Centro Histórico",lang:"es-MX",pois:[
+ {g:"🏛️",lat:20.67778,lng:-103.34694,
+  n:{es:"Rotonda de los Jaliscienses Ilustres",en:"Rotunda of Illustrious Jaliscans"},
+  h:{es:["1952 · Vicente Mendiola","17 columnas sin base ni capitel","98 nichos"],en:["1952 · Vicente Mendiola","17 columns, no base or capital","98 niches"]},
+  t:{es:"Este monumento circular de 1952 lo diseñó Vicente Mendiola. Sus diecisiete columnas estriadas no tienen base ni capitel. Dentro hay noventa y ocho nichos para los restos de jaliscienses que destacaron en el arte, la ciencia o el servicio a la sociedad. Alrededor hay estatuas de figuras como Juan José Arreola, Luis Barragán y María Izquierdo.",
+     en:"Vicente Mendiola designed this circular monument in 1952. Its seventeen fluted columns have neither base nor capital. Inside are ninety-eight niches holding the remains of people from Jalisco who stood out in art, science or public service. Around it you will find statues of figures such as Juan José Arreola, Luis Barragán and María Izquierdo."},
+  s:"Placa del Gobierno de Jalisco (HMdB); Wikipedia"},
+ {g:"⛪",lat:20.6767,lng:-103.3469,
+  n:{es:"Catedral de Guadalajara",en:"Guadalajara Cathedral"},
+  h:{es:["1561 – 1618","Torres de 1854 · Gómez Ibarra","La leyenda del plato"],en:["1561 – 1618","1854 towers · Gómez Ibarra","The legend of the plate"]},
+  t:{es:"La primera piedra se colocó el 31 de julio de 1561 y el templo se dedicó en 1618. El sismo de 1818 derribó las torres originales. Las que ves hoy las levantó el arquitecto Manuel Gómez Ibarra entre 1851 y 1854. Cuenta la tradición que el obispo Diego Aranda vio unas torres así dibujadas en un plato y pidió que las copiaran.",
+     en:"The first stone was laid on July 31, 1561, and the church was dedicated in 1618. The 1818 earthquake brought down the original towers. The ones you see today were built by architect Manuel Gómez Ibarra between 1851 and 1854. Tradition says Bishop Diego Aranda saw towers like these painted on a dinner plate and asked for them to be copied."},
+  s:"INAH, Catálogo Nacional de Monumentos; Anales del IIE-UNAM (1965)"},
+ {g:"🎶",lat:20.6759,lng:-103.3469,
+  n:{es:"Plaza de Armas y su kiosco",en:"Plaza de Armas and its bandstand"},
+  h:{es:["La plaza más antigua","Kiosco hecho en París","8 cariátides músicas"],en:["The oldest square","Bandstand made in Paris","8 musician caryatids"]},
+  t:{es:"Es la plaza más antigua de la ciudad; su nombre oficial es Plaza de la Constitución. El kiosco de hierro se fabricó en París, en la fundición de arte de Val d'Osne, y llegó en piezas para armarse aquí. Lo sostienen ocho cariátides, cada una con un instrumento musical. La plaza se renovó en 1910 para el centenario de la Independencia.",
+     en:"This is the city's oldest square; its official name is Plaza de la Constitución. The iron bandstand was cast in Paris at the Val d'Osne art foundry and shipped in pieces to be assembled here. Eight caryatids hold it up, each carrying a musical instrument. The square was renovated in 1910 for the centennial of Independence."},
+  s:"Visit Guadalajara; placa del Gobierno de Jalisco (HMdB)"},
+ {g:"🔥",lat:20.6762,lng:-103.3458,
+  n:{es:"Palacio de Gobierno",en:"Government Palace"},
+  h:{es:["Abolición de la esclavitud, 1810","Mural de Orozco, 1937","Sede del Ejecutivo"],en:["Abolition of slavery, 1810","Orozco mural, 1937","Seat of the state executive"]},
+  t:{es:"Es la sede del Poder Ejecutivo de Jalisco y su forma actual viene del siglo dieciocho. Aquí, a finales de 1810, Miguel Hidalgo expidió los decretos que abolían la esclavitud. En la escalera principal, José Clemente Orozco pintó en 1937 un Hidalgo monumental que levanta una antorcha.",
+     en:"This is the seat of Jalisco's executive branch, and its present form dates from the eighteenth century. Here, in late 1810, Miguel Hidalgo issued the decrees abolishing slavery. On the main staircase, José Clemente Orozco painted a monumental Hidalgo raising a torch in 1937."},
+  s:"Podium Notarial (UNAM); Lonely Planet"},
+ {g:"🎭",lat:20.6766,lng:-103.3441,
+  n:{es:"Teatro Degollado",en:"Degollado Theater"},
+  h:{es:["Abrió el 13 sep 1866","Ángela Peralta","Bóveda: Canto IV de Dante"],en:["Opened Sep 13, 1866","Ángela Peralta","Ceiling: Dante's Canto IV"]},
+  t:{es:"El arquitecto Jacobo Gálvez puso la primera piedra en 1856. El teatro abrió el 13 de septiembre de 1866, todavía sin terminar, con la soprano Ángela Peralta en Lucia di Lammermoor. La bóveda representa el Canto cuarto de la Divina Comedia de Dante, pintado por Gálvez y Gerardo Suárez. Hoy es la casa de la Orquesta Filarmónica de Jalisco.",
+     en:"Architect Jacobo Gálvez laid the first stone in 1856. The theater opened on September 13, 1866, still unfinished, with soprano Ángela Peralta singing Lucia di Lammermoor. The ceiling shows the fourth Canto of Dante's Divine Comedy, painted by Gálvez and Gerardo Suárez. Today it is home to the Jalisco Philharmonic Orchestra."},
+  s:"Historia Mexicana (El Colegio de México); OFJ"},
+ {g:"🐍",lat:20.6770,lng:-103.3410,
+  n:{es:"Inmolación de Quetzalcóatl",en:"Immolation of Quetzalcóatl"},
+  h:{es:["Bronce monumental","Víctor Manuel Contreras","Plaza Tapatía"],en:["Monumental bronze","Víctor Manuel Contreras","Plaza Tapatía"]},
+  t:{es:"Esta escultura monumental de bronce es obra de Víctor Manuel Contreras. Domina la Plaza Tapatía, el corredor peatonal que une el Teatro Degollado con el Hospicio Cabañas. Tapatío es como se llama, de forma coloquial, a la gente de Guadalajara.",
+     en:"This monumental bronze sculpture is the work of Víctor Manuel Contreras. It presides over Plaza Tapatía, the pedestrian corridor linking the Degollado Theater with the Hospicio Cabañas. Tapatío is the everyday name for people from Guadalajara."},
+  s:"Hotels.com Guides; Culture Trip"},
+ {g:"🖼️",lat:20.6772,lng:-103.3378,
+  n:{es:"Hospicio Cabañas",en:"Hospicio Cabañas"},
+  h:{es:["UNESCO 1997","Manuel Tolsá","57 frescos de Orozco"],en:["UNESCO 1997","Manuel Tolsá","57 Orozco frescoes"]},
+  t:{es:"El obispo Juan Cruz Ruiz de Cabañas lo fundó como casa de misericordia para huérfanos y personas desamparadas. Lo diseñó Manuel Tolsá y la obra empezó en 1801. En la capilla mayor, Orozco pintó cincuenta y siete frescos a finales de los años treinta. En la cúpula está El hombre de fuego, considerado su obra maestra. Desde 1997 es Patrimonio de la Humanidad.",
+     en:"Bishop Juan Cruz Ruiz de Cabañas founded it as a house of mercy for orphans and people in need. Manuel Tolsá designed it, and work began in 1801. In the main chapel, Orozco painted fifty-seven frescoes in the late 1930s. The dome holds The Man of Fire, considered his masterpiece. It has been a World Heritage Site since 1997."},
+  s:"Museo Cabañas (Gobierno de Jalisco); UNESCO, lista 815"},
+ {g:"🛍️",lat:20.67556,lng:-103.34000,
+  n:{es:"Mercado Libertad (San Juan de Dios)",en:"Libertad Market (San Juan de Dios)"},
+  h:{es:["Inaugurado el 30 dic 1958","Alejandro Zohn","Cubiertas curvas y luz natural"],en:["Opened Dec 30, 1958","Alejandro Zohn","Curved roofs, natural light"]},
+  t:{es:"Su nombre oficial es Mercado Libertad, aunque casi todos lo llaman San Juan de Dios, por el barrio y su templo. Se inauguró el 30 de diciembre de 1958 con el proyecto de Alejandro Zohn, un arquitecto nacido en Viena en 1930 y crecido en México. Sus cubiertas curvas y su luz natural lo hicieron una obra clave de la arquitectura moderna de Jalisco.",
+     en:"Its official name is Mercado Libertad, though nearly everyone calls it San Juan de Dios, after the neighborhood and its church. It opened on December 30, 1958, designed by Alejandro Zohn, an architect born in Vienna in 1930 who grew up in Mexico. Its curved roofs and natural light made it a key work of modern architecture in Jalisco."},
+  s:"Visit México; Milenio; Azteca Jalisco"}
+ ],
+ legs:[
+  {es:"Cruzas la avenida Hidalgo. Mira hacia arriba: las torres de la catedral miden unos sesenta y cinco metros y son el emblema de la ciudad.",en:"You are crossing Hidalgo Avenue. Look up: the cathedral towers rise about sixty-five meters and are the city's emblem."},
+  {es:"Rodeas la catedral. En 1938 recibió el título de basílica menor.",en:"You are walking around the cathedral. In 1938 it was given the title of minor basilica."},
+  {es:"El edificio de cantera frente a ti es el Palacio de Gobierno. Su historia empieza en el siglo diecisiete.",en:"The stone building ahead is the Government Palace. Its history goes back to the seventeenth century."},
+  {es:"Atraviesas la Plaza de la Liberación. Es parte de la Cruz de Plazas, el proyecto de Ignacio Díaz Morales, de 1947 a 1959, que rodeó la catedral con cuatro plazas.",en:"You are crossing Plaza de la Liberación. It is part of the Cross of Squares, Ignacio Díaz Morales's project from 1947 to 1959 that surrounded the cathedral with four squares."},
+  {es:"Detrás del teatro empieza la Plaza Tapatía. Sigue el corredor peatonal hacia el oriente.",en:"Behind the theater, Plaza Tapatía begins. Follow the pedestrian corridor east."},
+  {es:"Al fondo ya se ve la cúpula del Hospicio. Debajo está la capilla con los murales de Orozco.",en:"Ahead you can already see the Hospicio's dome. Beneath it is the chapel with Orozco's murals."},
+  {es:"Bajas hacia el mercado. Zohn ganó el proyecto cuando todavía era pasante de ingeniería.",en:"You are heading down to the market. Zohn won the commission while he was still an engineering student."}
+ ]},
+prg:{name:"Praga · Ciudad Vieja (prueba)",lang:"es-ES",pois:[
+ {g:"🗼",lat:50.0874,lng:14.4276,
+  n:{es:"Torre de la Pólvora",en:"Powder Tower"},
+  h:{es:["Primera piedra: 20 mar 1475","Puerta de las coronaciones","Matěj Rejsek"],en:["First stone: Mar 20, 1475","Gate of coronations","Matěj Rejsek"]},
+  t:{es:"Su primera piedra se colocó el 20 de marzo de 1475. Más que defensa, era una puerta de prestigio hacia la Ciudad Vieja: por aquí entraban las procesiones de coronación de los reyes de Bohemia. La obra la continuó el maestro Matěj Rejsek.",
+     en:"Its first stone was laid on March 20, 1475. More than a defense, it was a prestigious gateway into the Old Town: the coronation processions of Bohemian kings entered here. Master builder Matěj Rejsek carried the work forward."},
+  s:"Radio Prague International; Ancient History Sites"},
+ {g:"🎼",lat:50.0857,lng:14.4235,
+  n:{es:"Teatro de los Estados",en:"Estates Theatre"},
+  h:{es:["Abrió en 1783","Don Giovanni, 29 oct 1787","La clemenza di Tito, 1791"],en:["Opened 1783","Don Giovanni, Oct 29, 1787","La clemenza di Tito, 1791"]},
+  t:{es:"Abrió en 1783 como Teatro Nostitz. Aquí se estrenó Don Giovanni, de Mozart, el 29 de octubre de 1787. Cuatro años después, Praga también vio el estreno de La clemenza di Tito.",
+     en:"It opened in 1783 as the Nostitz Theatre. Mozart's Don Giovanni premiered here on October 29, 1787. Four years later, Prague also saw the premiere of La clemenza di Tito."},
+  s:"Wikipedia, Timeline of Prague"},
+ {g:"⛪",lat:50.0875,lng:14.4226,
+  n:{es:"Iglesia de Nuestra Señora de Týn",en:"Church of Our Lady before Týn"},
+  h:{es:["Gótica","Siglo XIV","Torres de 80 m"],en:["Gothic","14th century","80 m towers"]},
+  t:{es:"Esta iglesia gótica es el templo principal de esta parte de la ciudad desde el siglo catorce. Sus dos torres puntiagudas miden unos ochenta metros.",
+     en:"This Gothic church has been the main church of this part of the city since the fourteenth century. Its two pointed towers stand about eighty meters tall."},
+  s:"Wikipedia, Old Town Square"},
+ {g:"🗿",lat:50.0877,lng:14.4213,
+  n:{es:"Monumento a Jan Hus",en:"Jan Hus Memorial"},
+  h:{es:["6 jul 1915","Ladislav Šaloun","500 años de su muerte"],en:["July 6, 1915","Ladislav Šaloun","500 years since his death"]},
+  t:{es:"Jan Hus fue un reformador religioso que murió en la hoguera en Constanza; su muerte desató las guerras husitas. La estatua, de estilo art nouveau, es obra de Ladislav Šaloun y se inauguró el 6 de julio de 1915, a quinientos años de su muerte.",
+     en:"Jan Hus was a religious reformer burned at the stake in Konstanz; his death sparked the Hussite Wars. The Art Nouveau statue by Ladislav Šaloun was unveiled on July 6, 1915, five hundred years after his death."},
+  s:"Wikipedia, Old Town Square; Lonely Planet"},
+ {g:"🕰️",lat:50.0870,lng:14.4209,
+  n:{es:"Reloj astronómico (Orloj)",en:"Astronomical Clock (Orloj)"},
+  h:{es:["1410","Mikuláš de Kadaň y Jan Šindel","El más antiguo que sigue en marcha"],en:["1410","Mikuláš of Kadaň & Jan Šindel","Oldest still running"]},
+  t:{es:"Se instaló en 1410. Lo hicieron el relojero Mikuláš de Kadaň y Jan Šindel, profesor de matemáticas y astronomía de la Universidad Carolina. Es el reloj astronómico más antiguo del mundo que sigue funcionando. El calendario y las figuras móviles se añadieron después.",
+     en:"It was installed in 1410, built by clockmaker Mikuláš of Kadaň and Jan Šindel, a professor of mathematics and astronomy at Charles University. It is the oldest astronomical clock in the world still in operation. The calendar dial and moving figures were added later."},
+  s:"Linda Hall Library; Wikipedia, Prague astronomical clock"},
+ {g:"🏰",lat:50.0864,lng:14.4136,
+  n:{es:"Torre del Puente de la Ciudad Vieja",en:"Old Town Bridge Tower"},
+  h:{es:["Peter Parler","Décadas de 1370 y 1380","Mirador sobre el río"],en:["Peter Parler","1370s–1380s","River lookout"]},
+  t:{es:"La levantaron Peter Parler y su taller en las décadas de 1370 y 1380 para proteger la entrada del puente. Junto con la Torre de la Pólvora, es lo que queda intacto de las fortificaciones de la Ciudad Vieja.",
+     en:"Peter Parler and his workshop built it in the 1370s and 1380s to guard the bridge entrance. Together with the Powder Tower, it is what remains intact of the Old Town fortifications."},
+  s:"Universidad Carolina (Charles 700); Barceló Guía"},
+ {g:"🌉",lat:50.0865,lng:14.4114,
+  n:{es:"Puente de Carlos",en:"Charles Bridge"},
+  h:{es:["9 jul 1357, 5:31","135797531","Sustituyó al puente de Judit"],en:["July 9, 1357, 5:31 am","135797531","Replaced Judith Bridge"]},
+  t:{es:"Según la tradición, Carlos IV puso la primera piedra el 9 de julio de 1357 a las cinco y treinta y uno de la mañana. Escrito en cifras forma un palíndromo, uno tres cinco siete nueve siete cinco tres uno, elegido por sus astrólogos. Sustituyó al puente de Judit, que se derrumbó en 1342.",
+     en:"Tradition says Charles IV laid the first stone on July 9, 1357, at 5:31 in the morning. Written as digits it makes a palindrome, one three five seven nine seven five three one, chosen by his astrologers. It replaced the Judith Bridge, which collapsed in 1342."},
+  s:"Visit Czechia; Wikipedia, History of Prague"}
+ ],
+ legs:[
+  {es:"Caminas por Celetná, el primer tramo de la Ruta Real, el camino ceremonial de los reyes hasta el Castillo de Praga.",en:"You are walking along Celetná, the first stretch of the Royal Route, the kings' ceremonial way to Prague Castle."},
+  {es:"Dato de camino: en enero de 1787 Mozart estrenó en Praga también su Sinfonía Praga.",en:"On the way: in January 1787 Mozart also premiered his Prague Symphony in this city."},
+  {es:"Entras a la Plaza de la Ciudad Vieja. Frente al antiguo Ayuntamiento hay un memorial a los ejecutados aquí por los Habsburgo tras la batalla de la Montaña Blanca.",en:"You are entering Old Town Square. In front of the Old Town Hall there is a memorial to those executed here by the Habsburgs after the Battle of White Mountain."},
+  {es:"El reloj está en el muro sur del Ayuntamiento. La torre se puede subir y tiene vista panorámica de la Ciudad Vieja.",en:"The clock is on the south wall of the Old Town Hall. You can climb the tower for a panoramic view of the Old Town."},
+  {es:"Vas hacia el río Moldava. Ahí espera la torre que custodia el puente más famoso de la ciudad.",en:"You are heading toward the Vltava River, where a tower guards the city's most famous bridge."},
+  {es:"Detrás de la torre está el Museo del Puente de Carlos, en la iglesia de San Francisco de Asís.",en:"Behind the tower is the Charles Bridge Museum, inside the Church of St. Francis of Assisi."}
+ ]}
+};
+
+/* ============ PARÁMETROS ============ */
+const R_ARRIVE=35, R_NEAR=80, R_OFFROUTE=70, WALK_MS=1.3, LEG_STORY_AT=0.25;
+
+/* ============ UTILIDADES ============ */
+const $=id=>document.getElementById(id);
+const rad=d=>d*Math.PI/180;
+function hav(a,b){const R=6371000,dLa=rad(b[0]-a[0]),dLo=rad(b[1]-a[1]),s=Math.sin(dLa/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(s))}
+function fmtD(m){return m<1000?Math.round(m)+" m":(m/1000).toFixed(1)+" km"}
+function fmtT(m){const mn=Math.max(1,Math.round(m/WALK_MS/60));return mn+" min"}
+/* distancia punto–segmento en metros (proyección equirectangular local) */
+function segInfo(p,a,b){const k=Math.cos(rad(p[0])),X=q=>[(q[1]-p[1])*k*111320,(q[0]-p[0])*110540];const A=X(a),B=X(b),dx=B[0]-A[0],dy=B[1]-A[1],L2=dx*dx+dy*dy;let t=L2?(-A[0]*dx-A[1]*dy)/L2:0;t=Math.max(0,Math.min(1,t));const cx=A[0]+t*dx,cy=A[1]+t*dy;return{d:Math.hypot(cx,cy),t}}
+function lineInfo(p,line){let best={d:1e12,t:0,i:0},acc=0,tot=0,lens=[];for(let i=0;i<line.length-1;i++){const l=hav(line[i],line[i+1]);lens.push(l);tot+=l}for(let i=0;i<line.length-1;i++){const s=segInfo(p,line[i],line[i+1]);if(s.d<best.d)best={d:s.d,frac:tot?(acc+s.t*lens[i])/tot:0};acc+=lens[i]}return best}
+
+/* ============ ESTADO ============ */
+let tour,key="gdl",map,legLines=[],legGeoms=[],pins=[],meMk=null,accC=null,toLine=null;
+let st={running:false,mode:"gps",lang:"es-en",auto:true,next:0,visited:new Set(),legDone:new Set(),pos:null,watch:null,sim:null,offWarned:false,cardOpen:null};
+
+/* ============ MAPA ============ */
+function initMap(){
+  map=L.map("map",{zoomControl:true,attributionControl:true});
+  const tl=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  let errs=0;tl.on("tileerror",()=>{if(++errs===3){$("map").classList.add("notiles");note("<b>Mapa base no disponible en esta vista.</b> Aquí se ven la ruta y las paradas; en la versión publicada en GitHub Pages aparece el mapa completo y el GPS.")}});
+  map.on("click",e=>{if(st.mode==="sim"&&st.running){stopSim();onPos([e.latlng.lat,e.latlng.lng],8)}});
+}
+function note(html){let n=document.querySelector(".notice");if(!n){n=document.createElement("div");n.className="notice";$("map").appendChild(n)}n.innerHTML=html+' <a href="#" onclick="this.parentNode.remove();return false">Cerrar</a>'}
+function pinIcon(i){const c=st.visited.has(i)?"done":(i===st.next&&st.running?"nx":"");return L.divIcon({className:"",html:`<div class="pin ${c}">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}
+function drawTour(){
+  legLines.forEach(l=>l.remove());pins.forEach(p=>p.remove());legLines=[];pins=[];
+  const P=tour.pois.map(p=>[p.lat,p.lng]);
+  legGeoms=P.slice(0,-1).map((a,i)=>[a,P[i+1]]);
+  legGeoms.forEach(g=>legLines.push(L.polyline(g,{color:"#1f6f78",weight:5,opacity:.85,dashArray:"1 9",lineCap:"round"}).addTo(map)));
+  tour.pois.forEach((p,i)=>{const m=L.marker([p.lat,p.lng],{icon:pinIcon(i),title:p.n.es}).addTo(map);m.on("click",()=>openCard(i,false));pins.push(m)});
+  map.fitBounds(L.latLngBounds(P).pad(.25));
+  fetchWalkingRoute(P);
+}
+/* Ruta peatonal por calles (OSRM perfil a pie). Si no responde, se queda la línea directa. */
+async function fetchWalkingRoute(P){
+  const k=key;
+  for(let i=0;i<P.length-1;i++){
+    try{
+      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
+      const u=`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${P[i][1]},${P[i][0]};${P[i+1][1]},${P[i+1][0]}?overview=full&geometries=geojson`;
+      const r=await fetch(u,{signal:ctl.signal});clearTimeout(to);if(!r.ok)throw 0;
+      const j=await r.json();if(k!==key)return;
+      const g=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+      legGeoms[i]=g;legLines[i].setLatLngs(g);legLines[i].setStyle({dashArray:null,weight:5});
+    }catch(e){return}
+  }
+}
+
+/* ============ VOZ (TTS del dispositivo; en producción: audio pregrabado o voz de Claude) ============ */
+const synth=window.speechSynthesis;let voicesReady=false;
+function pickVoice(lang){const v=synth?synth.getVoices():[];return v.find(x=>x.lang.toLowerCase()===lang.toLowerCase())||v.find(x=>x.lang.toLowerCase().startsWith(lang.slice(0,2)))||null}
+function langsFor(){return st.lang==="es"?["es"]:st.lang==="en"?["en"]:["es","en"]}
+function speakQueue(items,onEnd){
+  if(!synth){onEnd&&onEnd();return}
+  synth.cancel();let i=0;
+  const step=()=>{if(i>=items.length){$("cap").style.display="none";onEnd&&onEnd();return}
+    const it=items[i++];const u=new SpeechSynthesisUtterance(it.text);
+    const lg=it.lang==="es"?tour.lang:"en-US";u.lang=lg;const v=pickVoice(lg);if(v)u.voice=v;u.rate=1;
+    u.onstart=()=>{$("cap").innerHTML=`<span class="lg">${it.lang.toUpperCase()}</span>${it.text}`;$("cap").style.display="block"};
+    u.onend=step;u.onerror=step;synth.speak(u)};
+  step();
+}
+function sentences(t){return t.match(/[^.!?]+[.!?]+/g)||[t]}
+function poiItems(i){const p=tour.pois[i],out=[];langsFor().forEach(l=>{out.push({lang:l,text:p.n[l]+"."});sentences(p.t[l]).forEach(s=>out.push({lang:l,text:s.trim()}))});return out}
+function legItems(i){const g=tour.legs[i],out=[];langsFor().forEach(l=>out.push({lang:l,text:g[l]}));return out}
+function stopSpeech(){if(synth)synth.cancel();$("cap").style.display="none"}
+
+/* ============ TARJETA AUDIOVISUAL ============ */
+function openCard(i,auto){
+  const p=tour.pois[i],L1=st.lang==="en"?"en":"es";st.cardOpen=i;
+  $("cGl").textContent=p.g;$("cTt").textContent=(i+1)+". "+p.n[L1];
+  $("cHl").innerHTML=p.h[L1].map(x=>`<span>${x}</span>`).join("");
+  $("cTx").innerHTML=langsFor().map(l=>`<p><span class="lgk">${l.toUpperCase()}</span>${p.t[l]}</p>`).join("");
+  $("cSr").textContent="Fuentes: "+p.s;
+  $("card").classList.add("show");
+  if(auto&&st.auto)speakQueue(poiItems(i),()=>{if(st.sim)st.sim.hold=false});
+  else if(st.sim)st.sim.hold=false;
+}
+function closeCard(){$("card").classList.remove("show");st.cardOpen=null}
+$("cPlay").onclick=()=>speakQueue(poiItems(st.cardOpen));
+$("cStop").onclick=()=>{stopSpeech();if(st.sim)st.sim.hold=false};
+$("cClose").onclick=()=>{closeCard();if(st.sim)st.sim.hold=false};
+
+/* ============ LÓGICA DEL RECORRIDO ============ */
+function toast(t,ms=4200){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",ms)}
+function refreshPins(){pins.forEach((m,i)=>m.setIcon(pinIcon(i)));renderList()}
+function remaining(pos){let d=hav(pos,[tour.pois[st.next].lat,tour.pois[st.next].lng]);for(let i=st.next;i<tour.pois.length-1;i++)d+=hav([tour.pois[i].lat,tour.pois[i].lng],[tour.pois[i+1].lat,tour.pois[i+1].lng]);return d}
+function updatePanel(){
+  const N=tour.pois.length;$("prog").style.width=(100*st.visited.size/N)+"%";
+  if(st.next>=N){$("next").innerHTML=`<span class="nm">Tour completado 🎉</span><span class="dst">${N}/${N}</span>`;return}
+  const p=tour.pois[st.next],L1=st.lang==="en"?"en":"es";
+  let dst="";if(st.pos){const d=hav(st.pos,[p.lat,p.lng]);dst=`${fmtD(d)} · ${fmtT(d)} · total ${fmtD(remaining(st.pos))}`}
+  $("next").innerHTML=`<span class="nm">Siguiente: ${st.next+1}. ${p.n[L1]}</span><span class="dst">${dst}</span>`;
+}
+function arrive(i){
+  st.visited.add(i);st.next=i+1;while(st.visited.has(st.next))st.next++;
+  refreshPins();updatePanel();toast("Llegaste: "+tour.pois[i].n[st.lang==="en"?"en":"es"]);
+  if(navigator.vibrate)navigator.vibrate([120,60,120]);
+  openCard(i,true);
+  if(st.next>=tour.pois.length){$("status").textContent="Recorrido terminado. Gracias por caminar la ciudad.";stopSim(true)}
+}
+function onPos(pos,acc){
+  st.pos=pos;
+  if(!meMk){meMk=L.marker(pos,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:1000}).addTo(map);accC=L.circle(pos,{radius:acc||10,color:"#1a73e8",weight:1,fillOpacity:.08}).addTo(map)}
+  else{meMk.setLatLng(pos);accC.setLatLng(pos).setRadius(acc||10)}
+  if(st.running&&!map.getBounds().pad(-0.15).contains(pos))map.panTo(pos);
+  if(!st.running)return;
+  if(st.next>=tour.pois.length)return;
+  const N=tour.pois.length,np=tour.pois[st.next],dNext=hav(pos,[np.lat,np.lng]);
+  /* llegada a cualquier parada no visitada (si el usuario se salta el orden) */
+  const prev=st.prevPos||pos;st.prevPos=pos;
+  for(let i=0;i<N;i++){if(st.visited.has(i))continue;const q=[tour.pois[i].lat,tour.pois[i].lng];
+    /* cuenta como llegada si el punto actual o el salto desde la lectura anterior pasó dentro del radio */
+    const d=Math.min(hav(pos,q),hav(prev,pos)<400?segInfo(q,prev,pos).d:1e9);
+    if(d<=R_ARRIVE&&(acc||0)<60){arrive(i);return}}
+  /* historia de trayecto */
+  const leg=st.next-1;
+  if(leg>=0&&!st.legDone.has(leg)&&!(synth&&synth.speaking)){
+    const li=lineInfo(pos,legGeoms[leg]);
+    if(li.d<R_OFFROUTE&&li.frac>=LEG_STORY_AT&&dNext>R_NEAR){st.legDone.add(leg);closeCard();toast("En el camino…");if(st.auto)speakQueue(legItems(leg));}
+  }
+  /* aproximación y desvío */
+  if(dNext<=R_NEAR&&dNext>R_ARRIVE)$("status").textContent="Casi llegas: a "+fmtD(dNext);
+  else{
+    const ref=leg>=0?legGeoms[leg]:null;let off=null;if(ref)off=lineInfo(pos,ref).d;
+    if(st.visited.size===0){
+      $("status").textContent=dNext>300?`Estás a ${fmtD(dNext)} del punto de inicio. Camina hacia la parada 1.`:"Camina hacia la parada 1.";
+      if(toLine)toLine.setLatLngs([pos,[np.lat,np.lng]]);else toLine=L.polyline([pos,[np.lat,np.lng]],{color:"#b5482a",weight:3,dashArray:"6 8"}).addTo(map);
+    }else{
+      if(toLine){toLine.remove();toLine=null}
+      if(off!==null&&off>R_OFFROUTE){if(!st.offWarned){toast(`Te alejaste ${fmtD(off)} de la ruta`);st.offWarned=true}$("status").textContent="Fuera de ruta: vuelve a la línea o sigue hacia la parada "+(st.next+1)+".";}
+      else{st.offWarned=false;$("status").textContent=(acc&&acc>50)?`Precisión del GPS baja (±${Math.round(acc)} m).`:"En ruta."}
+    }
+  }
+  updatePanel();
+}
+
+/* ============ MODOS ============ */
+function startGPS(){
+  if(!("geolocation" in navigator)){$("status").textContent="Este navegador no da ubicación. Usa Simulación.";return}
+  $("status").textContent="Buscando tu ubicación…";
+  try{
+    st.watch=navigator.geolocation.watchPosition(
+      p=>{const pos=[p.coords.latitude,p.coords.longitude];if(!st.firstFix){st.firstFix=true;suggestTour(pos);map.setView(pos,17)}onPos(pos,p.coords.accuracy)},
+      e=>{$("status").textContent=(e.code===1?"Permiso de ubicación negado.":"No se pudo obtener la ubicación.")+" En esta vista puede estar bloqueada; usa Simulación o la versión de GitHub Pages."},
+      {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+  }catch(e){$("status").textContent="Ubicación bloqueada en esta vista. Usa Simulación."}
+}
+function suggestTour(pos){let best=null;for(const k in TOURS){const p=TOURS[k].pois[0],d=hav(pos,[p.lat,p.lng]);if(!best||d<best.d)best={k,d}}if(best.k!==key&&best.d<20000){toast("Detecté que estás en "+TOURS[best.k].name.split(" · ")[0]+". Cambio a esa ruta.");setTour(best.k,true)}}
+function stopGPS(){if(st.watch!=null){navigator.geolocation.clearWatch(st.watch);st.watch=null}}
+function densify(){const pts=[];legGeoms.forEach((g,i)=>{for(let j=0;j<g.length-1;j++){const a=g[j],b=g[j+1],n=Math.max(1,Math.ceil(hav(a,b)/3));for(let s=0;s<n;s++)pts.push([a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n])}});const l=tour.pois[tour.pois.length-1];pts.push([l.lat,l.lng]);return pts}
+function startSim(){
+  const pts=densify();const s0=[tour.pois[0].lat-0.0006,tour.pois[0].lng-0.0004];
+  const lead=[];for(let k=0;k<20;k++)lead.push([s0[0]+(tour.pois[0].lat-s0[0])*k/20,s0[1]+(tour.pois[0].lng-s0[1])*k/20]);
+  st.sim={pts:lead.concat(pts),i:0,hold:false,speed:2};
+  $("status").textContent="Simulación: caminante virtual a velocidad acelerada (×15). Toca el mapa para moverlo.";
+  st.sim.timer=setInterval(()=>{const s=st.sim;if(!s||s.hold)return;if(s.i>=s.pts.length){stopSim(true);return}
+    const before=st.visited.size;onPos(s.pts[s.i],6);s.i+=s.speed;if(st.visited.size>before)s.hold=true;
+  },300);
+}
+function stopSim(keep){if(st.sim){clearInterval(st.sim.timer);st.sim=null}if(!keep)$("status").textContent=""}
+
+/* ============ CONTROLES ============ */
+function setTour(k,keepRunning){
+  key=k;tour=TOURS[k];$("tourSel").value=k;
+  const run=st.running&&keepRunning;
+  st.next=0;st.prevPos=null;st.visited=new Set();st.legDone=new Set();st.offWarned=false;closeCard();stopSpeech();
+  if(toLine){toLine.remove();toLine=null}
+  drawTour();renderList();updatePanel();
+  if(!run){st.running=false;$("startBtn").textContent="Iniciar tour";$("playBtn").disabled=true}
+}
+function renderList(){$("list").innerHTML=tour.pois.map((p,i)=>`<div class="${st.visited.has(i)?"done":""}" data-i="${i}"><span class="k">${st.visited.has(i)?"✓":i+1}</span><span>${p.n[st.lang==="en"?"en":"es"]}<br><small style="color:var(--mut)">${p.h[st.lang==="en"?"en":"es"].join(" · ")}</small></span></div>`).join("");
+  $("list").querySelectorAll("div").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;map.setView([tour.pois[i].lat,tour.pois[i].lng],18);openCard(i,false)})}
+$("tourSel").innerHTML=Object.keys(TOURS).map(k=>`<option value="${k}">${TOURS[k].name}</option>`).join("");
+$("tourSel").onchange=e=>{stopSim();setTour(e.target.value,false);stopGPS()};
+$("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("modeSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.mode=b.dataset.m;if(st.running){stopSim();stopGPS();st.mode==="gps"?startGPS():startSim()}};
+$("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("langSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.lang=b.dataset.l;updatePanel();renderList()};
+$("autoChk").onchange=e=>st.auto=e.target.checked;
+$("listBtn").onclick=()=>$("list").classList.toggle("show");
+$("playBtn").onclick=()=>{const i=Math.max(0,Math.min(tour.pois.length-1,st.visited.size?[...st.visited].pop():st.next));openCard(i,false);speakQueue(poiItems(i))};
+$("startBtn").onclick=()=>{
+  if(st.running){st.running=false;stopSim();stopGPS();stopSpeech();$("startBtn").textContent="Iniciar tour";$("playBtn").disabled=true;$("status").textContent="Tour en pausa.";return}
+  /* desbloquea el audio con el gesto del usuario */
+  if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}
+  st.running=true;$("startBtn").textContent="Pausar";$("playBtn").disabled=false;refreshPins();
+  st.mode==="gps"?startGPS():startSim();updatePanel();
+};
+if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>voicesReady=true;
+initMap();setTour("gdl",false);
+</script>
+</body>
+</html>
