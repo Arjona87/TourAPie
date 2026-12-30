@@ -1644,7 +1644,7 @@ function updatePanel(){
   const N=tour.pois.length;$("prog").style.width=(100*st.visited.size/N)+"%";
   if(st.next>=N){$("next").innerHTML=`<span class="nm">Tour completado 🎉</span><span class="dst">${N}/${N}</span>`;return}
   const p=tour.pois[st.next],L1=st.lang==="en"?"en":"es";
-  let dst="";if(st.pos){const d=hav(st.pos,[p.lat,p.lng]);dst=`${fmtD(d)} · ${fmtT(d)} · total ${fmtD(remaining(st.pos))}`}
+  let dst="";if(st.pos){const d=hav(st.pos,[p.lat,p.lng]);dst=d>30000?"en "+CITIES[tour.city]:`${fmtD(d)} · ${fmtT(d)} · total ${fmtD(remaining(st.pos))}`}
   $("next").innerHTML=`<span class="nm">Siguiente: ${st.next+1}. ${p.n[L1]}</span><span class="dst">${dst}</span>`;
 }
 function arrive(i){
@@ -1683,7 +1683,7 @@ function onPos(pos,acc){
   else{
     const ref=leg>=0?legGeoms[leg]:null;let off=null;if(ref)off=lineInfo(pos,ref).d;
     if(st.visited.size===0){
-      $("status").textContent=dNext>300?`Estás a ${fmtD(dNext)} del punto de inicio. Camina hacia la parada 1.`:"Camina hacia la parada 1.";
+      $("status").textContent=dNext>30000?`Esta ruta está en ${CITIES[tour.city]}, a ${Math.round(dNext/1000)} km de ti. Elige arriba una ruta de tu ciudad.`:dNext>300?`Estás a ${fmtD(dNext)} del punto de inicio. Camina hacia la parada 1.`:"Camina hacia la parada 1.";
       if(toLine)toLine.setLatLngs([pos,[np.lat,np.lng]]);else toLine=L.polyline([pos,[np.lat,np.lng]],{color:"#b5482a",weight:3,dashArray:"6 8"}).addTo(map);
     }else{
       if(toLine){toLine.remove();toLine=null}
@@ -1766,6 +1766,11 @@ if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>voicesRead
 initMap();
 /* abre en la ciudad del usuario según la zona horaria del teléfono; si no coincide, Guadalajara */
 let ini="gdl";try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z===TZ.par)ini="par1";else if(z===TZ.prg)ini="prg"}catch(e){}
+/* si GitHub ya tiene otra versión, recarga sin la copia guardada del navegador */
+const VER="3.0.1";
+async function checkVer(){if(!/^https?:/.test(location.protocol)||st.running)return;try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const v=(await r.text()).trim();
+  if(/^[0-9.]{3,12}$/.test(v)&&v!==VER&&new URLSearchParams(location.search).get("v")!==v)location.replace(location.pathname+"?v="+v+location.hash)}catch(e){}}
+checkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
 const qr=(location.hash||"").slice(1);setTour(TOURS[qr]?qr:ini,false);
 </script>
 </body>
