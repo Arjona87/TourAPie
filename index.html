@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tour a pie v2.0 · Prototipo</title>
-<meta name="claude:search" content="tour a pie, free walking tour, Guadalajara Centro Histórico, Praga Ciudad Vieja, mapa, GPS, narración español inglés, prototipo TAPAT-IA 2.0">
+<title>Tour a pie v3.0 · Prototipo</title>
+<meta name="claude:search" content="tour a pie, free walking tour, Guadalajara Centro Histórico, Praga Ciudad Vieja, París, mercados navideños, mapa, GPS, narración español inglés, prototipo TAPAT-IA 2.0">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1d2329;--mut:#5e6872;--acc:#b5482a;--acc2:#1f6f78;--line:#e2ddd3;--ok:#2e7d4f}
@@ -82,12 +82,18 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
 #lbCr{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:14px;right:14px;color:#ccc;font-size:12.5px;text-align:center}#lbCr a{color:#ccc}
 #lbN{position:absolute;top:calc(22px + env(safe-area-inset-top));left:16px;color:#ccc;font-size:13px}
 .hero{cursor:zoom-in}
+#sea{position:fixed;inset:0;z-index:2900;background:#0007;display:none;align-items:flex-end;justify-content:center}#sea.show{display:flex}
+.sst{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap;background:var(--line);color:var(--ink)}.sst.on{background:var(--ok);color:#fff}@media (prefers-color-scheme:dark){.sst.on{color:#000}}.sst.off{background:var(--acc);color:#fff}
+.smk{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:17px;background:#fff;border:3px solid #b3261e;box-shadow:0 1px 5px #0007}
+.smk.off{filter:grayscale(1);opacity:.75}
+.seabox{border:1px solid #b3261e66;background:#b3261e12;border-radius:12px;padding:9px 12px;display:grid;gap:7px;font-size:14px}.seabox b{font-weight:650}.seabox .m{font-size:12.5px;color:var(--mut)}
+.odot{width:14px;height:14px;border-radius:50%;background:#8a8f98;border:2px solid #fff;box-shadow:0 1px 3px #0005}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>Tour a pie <small>v2.0 · prototipo</small></h1>
+    <h1>Tour a pie <small>v3.0 · prototipo</small></h1>
     <select id="tourSel" aria-label="Ruta"></select>
   </header>
   <div id="map"><button id="findBtn" aria-label="Encuéntrame" title="Encuéntrame">◎</button><div id="toast"></div><div id="cap"><span id="capTx"></span><button id="capPause" aria-label="Pausa">⏸</button><button id="capStop" aria-label="Detener">■</button></div></div>
@@ -108,6 +114,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
       <button class="btn ghost" id="playBtn" disabled>▶ Escuchar parada</button>
       <button class="btn ghost" id="listBtn">Paradas</button>
       <button class="btn ghost" id="admBtn">＋ Además</button>
+      <button class="btn ghost" id="seaBtn">🎄 Temporada</button>
       <label class="tg"><input type="checkbox" id="autoChk" checked> Narración automática</label>
     </div>
     <div id="list"></div>
@@ -128,9 +135,19 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
       <div id="admRef" class="src"></div>
       <div id="admList"></div>
       <details class="src" id="admStats"><summary>Panel del anunciante (demo)</summary><div id="admStatsBody"></div></details>
-      <div class="src">Los lugares sin etiqueta son recomendaciones orgánicas reales, verificadas en fuentes públicas. Los espacios «Patrocinado · demo» son ejemplos para mostrar a negocios: no son negocios reales.</div>
+      <div class="src">Los lugares sin etiqueta son recomendaciones orgánicas reales, tomadas de fuentes públicas; confirma horarios antes de ir. Los espacios «Patrocinado · demo» son ejemplos para mostrar a negocios: no son negocios reales.</div>
     </div>
   </div>
+</div>
+<div id="sea" role="dialog" aria-modal="true">
+  <div class="sheet"><div class="sb">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0" id="seaT">🎄 Temporada</h3><button class="btn ghost" id="seaClose">Cerrar</button></div>
+    <div id="seaRef" class="src"></div>
+    <label class="tg"><input type="checkbox" id="seaMap" checked> Mostrar en el mapa</label>
+    <label class="tg"><input type="checkbox" id="seaAud"> Mencionar en el audio al llegar a cada parada</label>
+    <div id="seaList"></div>
+    <div class="src">Fechas y horarios revisados el 28 de diciembre de 2026. Pueden cambiar por clima o por decisión del organizador: confirma antes de hacer un viaje largo.</div>
+  </div></div>
 </div>
 <div id="card" role="dialog" aria-modal="true">
   <div class="sheet">
@@ -139,6 +156,7 @@ label.tg{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var
     <div class="gal" id="cGal"></div>
     <div class="sb">
       <div class="hl" id="cHl"></div>
+      <div id="cSea"></div>
       <div class="txt" id="cTx"></div>
       <div class="draft">Borrador de contenido · pendiente de validación institucional</div>
       <div class="src" id="cSr"></div>
@@ -547,7 +565,681 @@ const O2={"Plaza Guadalajara y Palacio Municipal": {"es": "Si el Palacio Municip
 /* fotos verificadas en Wikimedia Commons (licencias libres) */
 const FOTOS={"Plaza Guadalajara y Palacio Municipal": ["Guadalajara, Jalisco, Mexico (2021) - 072.jpg", "Palacio Municipal de Guadalajara 2 (cropped).jpg"], "Rotonda de los Jaliscienses Ilustres": ["Guadalajara México Rotonda Hombres Jalicienses Ilustres noche.jpg"], "Catedral de Guadalajara": ["Catedral Guadalajra IMG 20211017 194154.jpg"], "Plaza de Armas y su kiosco": ["Guadalajara, Jalisco, Mexico (2021) - 003.jpg"], "Palacio de Gobierno": ["Palacio de Gobierno Jalisco.jpg"], "Museo Regional de Guadalajara": ["Guadalajara, Jalisco, Mexico (2021) - 206.jpg"], "Teatro Degollado": ["Guadalajara, Jalisco, México 23.0.jpg"], "Inmolación de Quetzalcóatl": ["FotoCH 17.JPG"], "Hospicio Cabañas": ["Hospicio Cabañas, Guadalajara, Jalisco - 14.jpg"], "Mercado Libertad (San Juan de Dios)": ["Guadalajara-mercado.jpeg"], "Templo de San Juan de Dios y Plaza de los Mariachis": ["Plaza de los Mariachis 2013.jpg"], "Casa Municipal (Obecní dům)": ["Jugendstil Prag Gemeindehaus 1.jpg"], "Torre de la Pólvora": ["Prag Pulverturm.jpg"], "Carolinum (Universidad Carolina)": ["Praha Karolinum výklenek 1.jpg"], "Teatro de los Estados": ["Stavovské divadlo vstup 2.jpg"], "Iglesia de Nuestra Señora de Týn": ["Prague 07-2016 View from Old Town Hall Tower img2.jpg"], "Plaza de la Ciudad Vieja y monumento a Jan Hus": ["JanHusMonumentPragueOTS.jpg", "Prague 07-2016 View from Old Town Hall Tower img3.jpg"], "Iglesia de San Nicolás (Ciudad Vieja)": ["Prague 07-2016 Old Town Square img1.jpg"], "Reloj astronómico (Orloj)": ["Astronomical Clock (8341899828).jpg"], "Clementinum": ["Klementinum z Mariánského nám 4.jpg"], "Torre del Puente de la Ciudad Vieja": ["Karlův most věž.jpg"], "Puente de Carlos": ["Prague 07-2016 view from Lesser Town Tower of Charles Bridge img3.jpg"], "Estatua de San Juan Nepomuceno": ["Jan Nepomucky.jpg"]};
 const FOTOS2={"Plaza Guadalajara y Palacio Municipal": ["Plaza Guadalajara, GDL JAL.jpg", "Guadalajara, Jalisco, Mexico (2021) - 077.jpg", "Sobrevuelo nocturno con dron del Centro Histórico de Guadalajara 05.jpg"], "Rotonda de los Jaliscienses Ilustres": ["La Rotonda de los Jaliscienses Ilustres.jpg", "Rotonda de los Jalisciences Ilustres y estatuas.jpg", "Media rotonda, dos torres.JPG"], "Catedral de Guadalajara": ["Atardecer en Catedral de Guadalajara.jpg", "Vista posterior de la Catedral de Guadalajara.jpg", "Arquitectura gótica. Catedral de Guadalajara.jpg", "Cathedral of Guadalajara in the late 19th century.jpg"], "Plaza de Armas y su kiosco": ["Catedral de Guadalajara y kiosko.jpg", "Catedral y kiosco.jpg", "Plaza de Armas and cathedral, Guadalajara in the late 19th century.jpg"], "Palacio de Gobierno": ["Fachada del palacio de gobierno.JPG", "Estatuas de Palacio de Gobierno.jpg", "Governor's palace, Guadalajara in the late 19th century.jpg"], "Museo Regional de Guadalajara": ["Fachada del Museo Regional de Guadalajara, Jal., Méx. 01 (cropped).JPG", "ColumbianMammothGDL1.JPG", "Fósil de Mamut.jpg"], "Teatro Degollado": ["Degollado theater (48841661923).jpg", "Detalles del frontón del Teatro Degollado 01.JPG", "Columnas del Teatro.JPG", "Costado Poniente del Teatro Degollado.jpg"], "Inmolación de Quetzalcóatl": ["Fuente Quetzalcóatl.JPG", "GDLStatueQuetzalcoatl.JPG", "Guadalajara, Jalisco, Mexico (2021) - 390.jpg", "Plaza Tapatía.jpg"], "Hospicio Cabañas": ["Arcos en el Hospicio Cabañas - panoramio.jpg", "CabañasHallwayGDL.JPG", "El Cabañas ilumina la noche tapatía.JPG", "Edificio Hospicio Cabañas.jpg"], "Mercado Libertad (San Juan de Dios)": ["Mercado Libertad Guadalajara interior panorama shot.jpg", "Interior del Mercado San Juan de Dios.jpg", "GDL San Juan de Dios frutas.jpg", "Mercado San Juan de Dios, Guadalajara, Jalisco, México.jpg"], "Casa Municipal (Obecní dům)": ["141 Obecní Dům (Casa Municipal), Náměstí Republiky.jpg", "Casa municipal, Praga, República Checa, 2022-07-02, DD 09.jpg", "Czech-03720 - Municipal House (32977080706).jpg"], "Torre de la Pólvora": ["116 Prašná Brána (torre de la Pólvora).jpg", "122 Torre de la Pólvora i Casa Municipal.jpg", "115 Celetná Ulice, al fons la torre de la Pólvora.jpg"], "Teatro de los Estados": ["158 Stavovské Divadlo (Teatre dels Estats), façana principal.jpg", "Estates Theatre, Prague.jpg", "Divadlo Stavovské (Staré Město), tympanon.JPG"], "Plaza de la Ciudad Vieja y monumento a Jan Hus": ["046 Staroměstské Náměstí, monument a Jan Hus.jpg", "045 Staroměstské Náměstí, monument a Jan Hus i Sant Nicolau.jpg"], "Iglesia de San Nicolás (Ciudad Vieja)": ["Church of Saint Nicholas in Old Town, Prague - south facade.jpg", "Church of Saint Nicholas in Old Town, Prague 01.jpg"], "Reloj astronómico (Orloj)": ["150915 Prager Rathausuhr.jpg", "028 Ajuntament de la Ciutat Vella, rellotge astronòmic.jpg", "01 605 Altstädter Rathaus, astronomische Uhr.jpg"], "Clementinum": ["038 Klementinum.JPG", "053 Klementinum.JPG"], "Torre del Puente de la Ciudad Vieja": ["150915 Altstädter Brückenturm, Prag.jpg", "01 608e Altstädter Brückenturm.jpg"], "Puente de Carlos": ["'Charles Bridge' seen from the river bank.JPG", "01 610 Karlsbrücke, Prager Burg.jpg"], "Estatua de San Juan Nepomuceno": ["2017-06-01 Statue of John of Nepomuk on Charles Bridge.jpg", "20190816 Statue of John of Nepomuk on Charles Bridge 1810 5443.jpg"]};
-for(const k in TOURS)TOURS[k].pois.forEach(p=>{Object.assign(p,EXTRA[p.n.es]||{});p.f=(FOTOS[p.n.es]||[]).concat(FOTOS2[p.n.es]||[]);if(O2[p.n.es])p.o=O2[p.n.es]});
+/* ============ PARÍS · 40 puntos en 5 rutas de 8 ============
+   Punto = lugar donde se para el caminante (no el centro del edificio). r = radio de llegada en metros si no basta el normal. */
+Object.assign(TOURS,{
+par1:{name:"París 1 · Isla de la Cité y Barrio Latino",city:"par",lang:"es-MX",pois:[
+ {g:"🌉",v:"cml",r:45,lat:48.8573,lng:2.3412,
+  n:{es:"Pont Neuf",en:"Pont Neuf"},
+  h:{es:["1578 – 1607","El puente más antiguo de París","Más de 380 rostros de piedra"],en:["1578 – 1607","The oldest bridge in Paris","More than 380 stone faces"]},
+  t:{es:"Se llama Puente Nuevo, pero es el más viejo de París. Enrique III puso la primera piedra en 1578 y Enrique IV lo inauguró en 1607. Fue una revolución: el primer puente de la ciudad sin casas encima y el primero con banquetas para peatones.",
+     en:"It is called the New Bridge, yet it is the oldest in Paris. Henry III laid the first stone in 1578 and Henry IV opened it in 1607. It was a revolution: the city's first bridge without houses on it, and the first with sidewalks for pedestrians."},
+  o:{es:"Asómate por el barandal: bajo la cornisa hay más de trescientos ochenta mascarones, rostros de piedra todos distintos. Los balcones semicirculares sobre cada pilar los usaron vendedores y artistas callejeros.",
+     en:"Lean over the parapet: under the cornice there are more than three hundred and eighty mascarons, stone faces that are all different. The half-round balconies above each pier were used by vendors and street performers."},
+  l:{es:"Baja las escaleras detrás de la estatua de Enrique IV. Llegas al Square du Vert-Galant, la punta de la isla a ras del Sena. Es de los mejores lugares de la ciudad para ver el atardecer.",
+     en:"Take the stairs behind the statue of Henry IV. They lead to Square du Vert-Galant, the tip of the island at water level. It is one of the best spots in the city to watch the sunset."},
+  k:[{at:[48.8611,2.3364],es:"Río abajo, en la orilla derecha, la larga fachada del Louvre.",en:"Downstream on the right bank, the long façade of the Louvre."},
+     {at:[48.8574,2.3405],es:"La estatua ecuestre de Enrique IV y, detrás, la punta de la isla.",en:"The equestrian statue of Henry IV and, behind it, the tip of the island."},
+     {d:"en la base",es:"Los mascarones, bajo la cornisa del puente.",en:"The stone faces under the bridge's cornice."}],
+  x:{es:"La estatua original de Enrique IV, de 1614, fue la primera de un rey francés colocada en una plaza pública. La destruyeron en la Revolución y la que ves es de 1818. En 1985, Christo y Jeanne-Claude envolvieron el puente entero en tela.",
+     en:"The original statue of Henry IV, from 1614, was the first of a French king placed in a public square. It was destroyed in the Revolution, and the one you see dates from 1818. In 1985, Christo and Jeanne-Claude wrapped the entire bridge in fabric."},
+  w:{es:"Empiezas donde nació París: la isla de la Cité.",en:"You start where Paris was born: the Île de la Cité."},
+  f:["The western sides of the Île de la Cité and the Pont Neuf, 14 July 2008.jpg","Le Vert galant.jpg"],
+  s:"Ville de Paris (paris.fr); Paris je t'aime; Museo Carnavalet"},
+ {g:"🕰️",v:"ml",lat:48.8563,lng:2.3465,
+  n:{es:"Conciergerie y Torre del Reloj",en:"Conciergerie and Clock Tower"},
+  h:{es:["Palacio real medieval","Prisión de María Antonieta","El primer reloj público de París"],en:["Medieval royal palace","Marie Antoinette's prison","The first public clock in Paris"]},
+  t:{es:"Este fue el palacio de los reyes de Francia y luego una prisión. En la Revolución pasaron por aquí dos mil setecientos ochenta y un presos, entre ellos María Antonieta, camino a la guillotina. En la torre de la esquina se instaló, en el siglo catorce, el primer reloj público de la ciudad.",
+     en:"This was the palace of the kings of France and later a prison. During the Revolution, two thousand seven hundred and eighty-one prisoners passed through here, Marie Antoinette among them, on their way to the guillotine. The corner tower received the city's first public clock in the fourteenth century."},
+  o:{es:"Mira el reloj dorado y azul de la esquina: a los lados están la Ley y la Justicia. Las torres redondas del muelle son de las pocas partes medievales que quedan del palacio.",
+     en:"Look at the blue and gold clock on the corner: Law and Justice stand on either side. The round towers along the quay are among the few medieval parts left of the palace."},
+  k:[{d:"arriba",es:"El reloj, en la torre cuadrada de la esquina.",en:"The clock, on the square corner tower."},
+     {at:[48.8564,2.3452],es:"Las torres redondas de la Conciergerie, a lo largo del Sena.",en:"The round towers of the Conciergerie, along the Seine."},
+     {at:[48.8579,2.3473],es:"Al otro lado del puente, la Place du Châtelet.",en:"Across the bridge, Place du Châtelet."}],
+  l:{es:"Desde el puente de al lado, el Pont au Change, tienes la mejor foto de las torres, sobre todo de noche. El primero de enero suele abrir, aunque la Sainte-Chapelle cierra.",
+     en:"The bridge next door, Pont au Change, gives you the best photo of the towers, especially at night. It is usually open on January first, although the Sainte-Chapelle closes."},
+  x:{es:"Las salas góticas de la planta baja son de las más grandes que se conservan de la Europa medieval no religiosa. En ellas comía el personal del rey.",
+     en:"The Gothic halls on the ground floor are among the largest surviving non-religious medieval halls in Europe. The king's staff ate there."},
+  w:{es:"Bordeas el muelle del Reloj. Este lado de la isla fue el palacio de los reyes hasta el siglo catorce.",en:"You are walking along the Clock Quay. This side of the island was the kings' palace until the fourteenth century."},
+  f:["Paris Conciergerie 265.jpg","Conciergerie22.jpg"],
+  s:"Wikipedia; Centre des monuments nationaux"},
+ {g:"💎",v:"cml",lat:48.8554,lng:2.3459,
+  n:{es:"Sainte-Chapelle",en:"Sainte-Chapelle"},
+  h:{es:["1248 · San Luis","15 vitrales de 15 metros","1,113 escenas"],en:["1248 · Saint Louis","15 windows, 15 meters tall","1,113 scenes"]},
+  t:{es:"San Luis mandó construir esta capilla para guardar la Corona de Espinas. Se terminó en 1248, en unos siete años. La reliquia le costó ciento treinta y cinco mil libras; la capilla entera, cuarenta mil.",
+     en:"Saint Louis had this chapel built to hold the Crown of Thorns. It was finished in 1248, in about seven years. The relic cost him one hundred and thirty-five thousand livres; the whole chapel, forty thousand."},
+  o:{es:"Arriba, las paredes casi desaparecen: quince vitrales de quince metros cuentan mil ciento trece escenas. Se leen de izquierda a derecha y de abajo hacia arriba, del Génesis hasta la llegada de las reliquias a París.",
+     en:"Upstairs, the walls almost disappear: fifteen windows, fifteen meters tall, tell one thousand one hundred and thirteen scenes. They read from left to right and from bottom to top, from Genesis to the relics' arrival in Paris."},
+  l:{es:"Ve en día soleado y con boleto comprado en línea. La fila de seguridad es la del Palacio de Justicia, así que no lleves objetos punzantes ni de vidrio. Cierra el primero de enero.",
+     en:"Go on a sunny day with a ticket bought online. The security line is the courthouse's, so do not bring sharp or glass objects. It is closed on January first."},
+  k:[{at:[48.8554,2.3450],es:"La aguja de la capilla, asomada sobre los edificios del Palacio de Justicia.",en:"The chapel's spire, rising above the courthouse buildings."},
+     {d:"dentro",es:"En la capilla alta, el rosetón del Apocalipsis, detrás de ti al entrar.",en:"In the upper chapel, the Apocalypse rose window, behind you as you enter."}],
+  x:{es:"La Corona de Espinas ya no está aquí: pasó a Notre-Dame. Después de la Revolución la capilla fue almacén de archivos, y para tener más luz se quitaron partes bajas de los vitrales.",
+     en:"The Crown of Thorns is no longer here: it moved to Notre-Dame. After the Revolution the chapel became an archive, and lower parts of the windows were removed to let in more light."},
+  w:{es:"Caminas unos pasos por el bulevar del Palacio. La joya está escondida dentro del patio.",en:"Just a few steps along the Boulevard du Palais. The jewel is hidden inside the courtyard."},
+  f:["Sainte Chapelle - Upper level 1.jpg","Sainte-Chapelle de Paris vue du Palais de justice.JPG","Paris Sainte Chapelle East View 02.JPG"],
+  s:"Ministerio de Cultura de Francia; Centre des monuments nationaux; Universalis"},
+ {g:"⛪",v:"cml",r:50,lat:48.8533,lng:2.3488,
+  n:{es:"Catedral de Notre-Dame",en:"Notre-Dame Cathedral"},
+  h:{es:["Obra iniciada en 1163","Incendio de abril de 2019","Reabrió en diciembre de 2024"],en:["Begun in 1163","Fire of April 2019","Reopened in December 2024"]},
+  t:{es:"La obra empezó en 1163 y se terminó casi por completo hacia 1260. En abril de 2019 un incendio destruyó el techo y la aguja. Después de cinco años de restauración, reabrió en diciembre de 2024. La entrada es gratuita.",
+     en:"Work began in 1163 and was largely complete by 1260. In April 2019 a fire destroyed the roof and the spire. After five years of restoration, it reopened in December 2024. Entry is free."},
+  o:{es:"Busca sobre las puertas la galería de los Reyes: veintiocho estatuas. Los revolucionarios las decapitaron creyendo que eran reyes de Francia, pero representan a reyes de Judá. Muchas cabezas originales aparecieron en 1977 y están en el Museo de Cluny.",
+     en:"Above the doors, find the Gallery of Kings: twenty-eight statues. Revolutionaries beheaded them thinking they were kings of France, but they represent the kings of Judah. Many original heads turned up in 1977 and are in the Cluny Museum."},
+  l:{es:"En el piso, frente a la entrada, hay una placa de bronce: el Punto Cero, desde donde se miden las distancias por carretera en Francia. Dicen que quien lo pisa vuelve a París.",
+     en:"On the ground in front of the entrance is a bronze plaque: Point Zero, from which road distances in France are measured. They say whoever steps on it will return to Paris."},
+  k:[{at:[48.8530,2.3499],es:"La fachada: abajo las tres puertas, luego los Reyes, el rosetón y las dos torres.",en:"The façade: the three doors, then the Kings, the rose window and the two towers."},
+     {d:"arriba",es:"Las quimeras de la galería alta. No son medievales: las diseñó Viollet-le-Duc en el siglo diecinueve.",en:"The chimeras on the upper gallery. They are not medieval: Viollet-le-Duc designed them in the nineteenth century."},
+     {at:[48.8526,2.3471],es:"Al otro lado del río, el Barrio Latino, tu siguiente parada.",en:"Across the river, the Latin Quarter, your next stop."}],
+  x:{es:"En 1831, la catedral estaba tan deteriorada que Víctor Hugo escribió su novela para salvarla. El éxito del jorobado ayudó a lanzar la gran restauración. Bajo la explanada hay una cripta con restos de la ciudad romana.",
+     en:"By 1831 the cathedral was in such poor shape that Victor Hugo wrote his novel to save it. The hunchback's success helped launch the great restoration. Beneath the square, a crypt holds remains of the Roman city."},
+  w:{es:"Cruzas el corazón de la isla. A tu izquierda queda el mercado de flores, uno de los más antiguos de la ciudad.",en:"You are crossing the heart of the island. To your left is the flower market, one of the oldest in the city."},
+  f:["Notre-Dame de Paris 2013-07-24.jpg","Cathédrale Notre-Dame de Paris, 20 March 2014.jpg"],
+  s:"Wikipedia; Museo de Cluny; Crypte archéologique (Paris Musées)"},
+ {g:"📚",v:"ml",lat:48.8526,lng:2.3471,
+  n:{es:"Shakespeare and Company",en:"Shakespeare and Company"},
+  h:{es:["Librería abierta en 1951","30,000 huéspedes entre libros","Vista a Notre-Dame"],en:["Bookshop opened in 1951","30,000 guests among the books","View of Notre-Dame"]},
+  t:{es:"El estadounidense George Whitman abrió esta librería en 1951. Le puso el nombre actual en 1964, en honor a la que tuvo Sylvia Beach, punto de reunión de escritores entre 1919 y 1941. Más de treinta mil personas han dormido entre sus libreros a cambio de ayudar en la tienda.",
+     en:"American George Whitman opened this bookshop in 1951. He gave it its current name in 1964, in honor of Sylvia Beach's shop, a writers' meeting place between 1919 and 1941. More than thirty thousand people have slept among its shelves in exchange for helping out."},
+  o:{es:"Sobre la puerta de la sala de lectura está escrito el lema: no seas inhóspito con los extraños, no sea que se trate de ángeles disfrazados.",
+     en:"The motto is written above the reading room door: be not inhospitable to strangers, lest they be angels in disguise."},
+  l:{es:"A unos pasos, en el Square René-Viviani, vive el árbol más viejo de París: una robinia plantada en 1601, apoyada en puntales. Desde esa banca tienes una de las mejores vistas de Notre-Dame.",
+     en:"A few steps away, in Square René-Viviani, lives the oldest tree in Paris: a locust tree planted in 1601, held up by props. The bench there has one of the best views of Notre-Dame."},
+  k:[{d:"de frente",es:"La fachada verde y amarilla de la librería.",en:"The green and yellow storefront."},
+     {at:[48.8522,2.3476],es:"El Square Viviani y su árbol de 1601.",en:"Square Viviani and its tree from 1601."},
+     {at:[48.8530,2.3499],es:"Notre-Dame, al otro lado del río.",en:"Notre-Dame, across the river."}],
+  x:{es:"La librería original de Sylvia Beach estaba en la calle del Odéon. Ella publicó el Ulises de James Joyce en 1922, cuando nadie más se atrevía.",
+     en:"Sylvia Beach's original shop was on Rue de l'Odéon. She published James Joyce's Ulysses in 1922, when no one else dared."},
+  w:{es:"Cruzas el Sena hacia la orilla izquierda. Mira los puestos verdes sobre el muelle: son los buquinistas, libreros de viejo.",en:"You are crossing the Seine to the Left Bank. Look at the green stalls on the quay: these are the bouquinistes, secondhand booksellers."},
+  f:["Shakespeare and Company bookstore, Paris 13 August 2013.jpg","Shakespeare and Company (July 2007).jpg"],
+  s:"Wikipedia; Robinier du square René-Viviani (Wikipedia FR)"},
+ {g:"🏛️",v:"ml",r:45,lat:48.8465,lng:2.3450,
+  n:{es:"Panteón",en:"Panthéon"},
+  h:{es:["1758 – 1790 · Soufflot","Tumbas de Hugo, Voltaire y Curie","Péndulo de Foucault"],en:["1758 – 1790 · Soufflot","Tombs of Hugo, Voltaire and Curie","Foucault's pendulum"]},
+  t:{es:"Luis Quince lo encargó como iglesia para Santa Genoveva, patrona de París. Al terminarse, en plena Revolución, se convirtió en mausoleo de los grandes de Francia. Aquí descansan Voltaire, Rousseau, Víctor Hugo y Marie Curie.",
+     en:"Louis the Fifteenth commissioned it as a church for Saint Genevieve, patron saint of Paris. By the time it was finished, during the Revolution, it became a mausoleum for France's great figures. Voltaire, Rousseau, Victor Hugo and Marie Curie rest here."},
+  o:{es:"Lee la frase sobre las columnas: a los grandes hombres, la patria agradecida. Dentro cuelga una copia del péndulo con el que Léon Foucault demostró en 1851 que la Tierra gira.",
+     en:"Read the line above the columns: to its great men, a grateful nation. Inside hangs a copy of the pendulum Léon Foucault used in 1851 to show that the Earth rotates."},
+  l:{es:"Rodea el edificio hasta la iglesia de Saint-Étienne-du-Mont. En los escalones de su costado es donde recogen al protagonista de Medianoche en París.",
+     en:"Walk around to the church of Saint-Étienne-du-Mont. The steps at its side are where the hero of Midnight in Paris gets picked up."},
+  k:[{at:[48.8462,2.3458],es:"El frente de columnas y la gran cúpula.",en:"The columned front and the great dome."},
+     {at:[48.8471,2.3372],es:"Bajando la calle Soufflot, los Jardines de Luxemburgo y, al fondo, la Torre Eiffel.",en:"Down Rue Soufflot, the Luxembourg Gardens and, in the distance, the Eiffel Tower."},
+     {at:[48.8466,2.3481],es:"Detrás, a la izquierda del Panteón, la iglesia de Saint-Étienne-du-Mont.",en:"Behind the Panthéon, to its left, the church of Saint-Étienne-du-Mont."}],
+  x:{es:"Marie Curie llegó aquí en 1995. Fue la primera mujer enterrada en el Panteón por méritos propios. El edificio pasó de iglesia a mausoleo varias veces, y el cambio definitivo llegó con el funeral de Víctor Hugo, en 1885.",
+     en:"Marie Curie arrived in 1995. She was the first woman buried in the Panthéon on her own merits. The building switched between church and mausoleum several times, and the final change came with Victor Hugo's funeral in 1885."},
+  w:{es:"Subes la montaña de Santa Genoveva, el Barrio Latino. Se llama así porque los estudiantes de la Sorbona hablaban latín.",en:"You are climbing the hill of Saint Genevieve, the Latin Quarter. It got its name because students at the Sorbonne spoke Latin."},
+  f:["Pantheon of Paris 007.JPG","Paris - Panthéon.jpg","St-Etienne-du-Mont Exterior, Paris, France - Diliff.jpg"],
+  s:"Wikipedia; Centre des monuments nationaux"},
+ {g:"🌳",v:"l",r:60,lat:48.8469,lng:2.3372,
+  n:{es:"Jardines de Luxemburgo",en:"Luxembourg Gardens"},
+  h:{es:["1612 · María de Médici","Veleros en el estanque","Fuente Médici"],en:["1612 · Marie de' Medici","Toy sailboats on the pond","Medici Fountain"]},
+  t:{es:"La reina María de Médici, viuda de Enrique IV, empezó estos jardines en 1612 para su nuevo palacio. Hoy el palacio es la sede del Senado. Los parisinos le dicen de cariño le Luco.",
+     en:"Queen Marie de' Medici, widow of Henry IV, began these gardens in 1612 for her new palace. Today the palace is home to the Senate. Parisians fondly call the gardens le Luco."},
+  o:{es:"En el estanque central los niños empujan veleros de madera con un palo, tradición de más de un siglo. A la sombra, junto al palacio, está la Fuente Médici, el rincón más romántico.",
+     en:"On the central pond, children push wooden sailboats with a stick, a tradition more than a century old. In the shade beside the palace is the Medici Fountain, the most romantic corner."},
+  l:{es:"Las sillas verdes son gratis y se mueven a donde quieras: busca el sol como hacen los locales. En invierno el jardín cierra temprano, al caer la tarde, y avisan con silbatos.",
+     en:"The green chairs are free and you can move them anywhere: follow the sun like the locals. In winter the garden closes early, at dusk, and guards blow whistles to warn you."},
+  k:[{at:[48.8483,2.3372],es:"El Palacio de Luxemburgo, sede del Senado.",en:"The Luxembourg Palace, home of the Senate."},
+     {at:[48.8421,2.3220],es:"La Torre Montparnasse, el rascacielos que los parisinos aman odiar.",en:"The Montparnasse Tower, the skyscraper Parisians love to hate."},
+     {at:[48.8479,2.3390],es:"Entre los árboles, la Fuente Médici.",en:"Among the trees, the Medici Fountain."}],
+  x:{es:"En la parte oeste hay una versión reducida de la Estatua de la Libertad, de su autor, Bartholdi. También hay colmenas: el jardín tiene una escuela de apicultura desde el siglo diecinueve.",
+     en:"On the west side there is a smaller Statue of Liberty by its creator, Bartholdi. There are beehives too: the garden has had a beekeeping school since the nineteenth century."},
+  w:{es:"Bajas por la calle Soufflot hacia los árboles del fondo.",en:"You are walking down Rue Soufflot toward the trees ahead."},
+  f:["LuxembourgMontparnasse.JPG","Monument a coté du palais.jpg"],
+  s:"Wikipedia; Sénat"},
+ {g:"☕",v:"cml",r:45,lat:48.8540,lng:2.3338,
+  n:{es:"Saint-Germain-des-Prés",en:"Saint-Germain-des-Prés"},
+  h:{es:["La iglesia más antigua de París","Tumba de Descartes","Cafés de Sartre y Beauvoir"],en:["The oldest church in Paris","Tomb of Descartes","Cafés of Sartre and Beauvoir"]},
+  t:{es:"Es la iglesia más antigua de París que sigue en pie. Nació de una abadía fundada en el siglo seis, en medio de los prados que le dan nombre. Aquí está la tumba del filósofo René Descartes.",
+     en:"This is the oldest church still standing in Paris. It grew from an abbey founded in the sixth century, amid the meadows that give it its name. The philosopher René Descartes is buried here."},
+  o:{es:"El campanario tiene unos mil años. Entra: los muros recuperaron hace poco sus colores del siglo diecinueve, azul, rojo y oro.",
+     en:"The bell tower is about a thousand years old. Step inside: the walls recently regained their nineteenth-century colors, blue, red and gold."},
+  l:{es:"Enfrente están los dos cafés rivales: Les Deux Magots y el Café de Flore. Sartre y Simone de Beauvoir escribían en el Flore porque en la guerra tenía calefacción. Pagas el lugar, no el café: pídelo en la barra si quieres gastar menos.",
+     en:"Across the way are the two rival cafés: Les Deux Magots and Café de Flore. Sartre and Simone de Beauvoir wrote at the Flore because it was heated during the war. You pay for the setting, not the coffee: order at the counter to spend less."},
+  k:[{at:[48.8539,2.3344],es:"El campanario, uno de los más antiguos de Francia.",en:"The bell tower, one of the oldest in France."},
+     {at:[48.8540,2.3331],es:"Les Deux Magots, con sus toldos verdes.",en:"Les Deux Magots, with its green awnings."},
+     {at:[48.8541,2.3326],es:"En la esquina siguiente, el Café de Flore.",en:"On the next corner, Café de Flore."}],
+  x:{es:"La abadía fue tan rica que tenía murallas propias. Los vikingos la saquearon varias veces en el siglo nueve, y la Revolución destruyó casi todo menos la iglesia.",
+     en:"The abbey was so rich that it had its own walls. Vikings sacked it several times in the ninth century, and the Revolution destroyed almost everything except the church."},
+  w:{es:"Es el tramo más largo. A medio camino pasas cerca de Saint-Sulpice, la iglesia enorme de El código Da Vinci, con murales de Delacroix.",en:"This is the longest stretch. Halfway you pass near Saint-Sulpice, the huge church from The Da Vinci Code, with murals by Delacroix."},
+  f:["Abbaye de Saint-Germain-des-Prés 140131 1.jpg"],
+  s:"Wikipedia; Ville de Paris"}
+]},
+par2:{name:"París 2 · Le Marais y la Bastilla",city:"par",lang:"es-MX",pois:[
+ {g:"🐚",v:"ml",r:45,lat:48.8579,lng:2.3489,
+  n:{es:"Torre Saint-Jacques",en:"Saint-Jacques Tower"},
+  h:{es:["52 metros · gótico flamígero","Lo que quedó de una iglesia","Camino de Santiago"],en:["52 meters · Flamboyant Gothic","All that's left of a church","Way of St. James"]},
+  t:{es:"Esta torre de cincuenta y dos metros es lo único que queda de la iglesia de Santiago de la Carnicería, demolida en 1797. Aquí se reunían los peregrinos de París que salían a pie hacia Santiago de Compostela.",
+     en:"This fifty-two-meter tower is all that remains of the church of Saint James of the Butchery, demolished in 1797. Pilgrims from Paris gathered here before setting out on foot for Santiago de Compostela."},
+  o:{es:"En la base hay una estatua de Blaise Pascal: se cuenta que aquí repitió sus experimentos sobre la presión del aire. En lo alto, la figura de Santiago mira a la ciudad.",
+     en:"At the base stands a statue of Blaise Pascal: he is said to have repeated his air pressure experiments here. At the top, the figure of Saint James looks over the city."},
+  l:{es:"El vecino más famoso de la iglesia fue Nicolas Flamel, el del primer libro de Harry Potter. Existió de verdad: era escribano, y la calle junto a la torre lleva su nombre.",
+     en:"The church's most famous neighbor was Nicolas Flamel, the one from the first Harry Potter book. He was real: he was a scribe, and the street by the tower bears his name."},
+  k:[{d:"arriba",es:"Las gárgolas y la estatua de Santiago en la cima.",en:"The gargoyles and the statue of Saint James at the top."},
+     {at:[48.8565,2.3522],es:"Por la calle de Rivoli, el Ayuntamiento, tu siguiente parada.",en:"Along Rue de Rivoli, City Hall, your next stop."}],
+  x:{es:"Se salvó porque un fabricante la rentó para hacer perdigones: dejaba caer plomo derretido desde arriba, y las gotas se volvían esferas en el aire.",
+     en:"It survived because a manufacturer rented it to make lead shot: molten lead was dropped from the top, and the drops turned into spheres in the air."},
+  w:{es:"Empiezas en el centro exacto del viejo París de mercaderes y peregrinos.",en:"You start in the very center of old Paris, a city of merchants and pilgrims."},
+  f:["Tour Saint-Jacques BLS.jpg","Tour Saint-Jacques 2008.jpg","Tour Saint-Jacques, Paris May 2010.jpg"],
+  s:"Wikipedia; Ville de Paris"},
+ {g:"🏰",v:"cml",r:50,lat:48.8566,lng:2.3515,
+  n:{es:"Ayuntamiento de París",en:"Paris City Hall"},
+  h:{es:["Sede de la ciudad desde 1357","Incendiado en 1871","La plaza que inventó la huelga"],en:["Seat of the city since 1357","Burned in 1871","The square that gave us the strike"]},
+  t:{es:"Desde 1357 se gobierna París desde este sitio. El edificio ardió en 1871, en los últimos días de la Comuna, y se perdieron los archivos de la ciudad. Lo reconstruyeron entre 1874 y 1882 siguiendo el diseño renacentista original.",
+     en:"Paris has been governed from this spot since 1357. The building burned in 1871, in the last days of the Commune, and the city's archives were lost. It was rebuilt between 1874 and 1882 following the original Renaissance design."},
+  o:{es:"La fachada está llena de estatuas de parisinos ilustres. En invierno la plaza se llena de luces y casetas.",
+     en:"The façade is covered with statues of illustrious Parisians. In winter the square fills with lights and stalls."},
+  l:{es:"La plaza se llamaba Place de Grève. Aquí se juntaban los trabajadores sin empleo, y de ahí viene la palabra francesa para huelga: grève. También fue el lugar de las ejecuciones públicas.",
+     en:"The square used to be called Place de Grève. Workers without jobs gathered here, and that is where the French word for strike comes from: grève. It was also the site of public executions."},
+  k:[{at:[48.8564,2.3525],es:"La fachada con su reloj y sus estatuas.",en:"The façade with its clock and statues."},
+     {at:[48.8530,2.3499],es:"Hacia el río, las torres de Notre-Dame.",en:"Toward the river, the towers of Notre-Dame."}],
+  x:{es:"Aquí tomó Robert Doisneau, en 1950, su foto del beso, quizá la más famosa de París. Décadas después admitió que había pedido a la pareja que posara.",
+     en:"Here, in 1950, Robert Doisneau took his photo of the kiss, perhaps the most famous of Paris. Decades later he admitted he had asked the couple to pose."},
+  w:{es:"Sigues la calle de Rivoli hacia el este, hasta la gran plaza del Ayuntamiento.",en:"You are following Rue de Rivoli east to the great square of City Hall."},
+  f:["Hôtel ville façade principale Paris 11.jpg","Hôtel de ville de Paris IMG 0672.jpg","Hôtel de ville de Paris (panoramique).jpg"],
+  s:"Wikipedia; Ville de Paris"},
+ {g:"🎨",v:"l",r:50,lat:48.8606,lng:2.3515,
+  n:{es:"Centro Pompidou",en:"Centre Pompidou"},
+  h:{es:["1977 · Piano y Rogers","El edificio al revés","Cerrado por obras hasta 2030"],en:["1977 · Piano and Rogers","The inside-out building","Closed for works until 2030"]},
+  t:{es:"Abrió en 1977 y escandalizó a media ciudad: Renzo Piano y Richard Rogers sacaron las tuberías y las escaleras a la fachada para dejar libre el interior. Ojo: está cerrado por renovación desde septiembre de 2025 y se espera que reabra en 2030.",
+     en:"It opened in 1977 and scandalized half the city: Renzo Piano and Richard Rogers moved the pipes and escalators to the outside to free up the interior. Note: it has been closed for renovation since September 2025 and is expected to reopen in 2030."},
+  o:{es:"Los colores son un código: azul para el aire, verde para el agua, amarillo para la electricidad y rojo para la circulación de personas.",
+     en:"The colors are a code: blue for air, green for water, yellow for electricity and red for the movement of people."},
+  l:{es:"Nadie dice Pompidou: los parisinos lo llaman Beaubourg, como el barrio. Al lado, junto a la iglesia de Saint-Merri, está la Fuente Stravinsky, con esculturas de colores que les encantan a los niños.",
+     en:"Nobody says Pompidou: Parisians call it Beaubourg, like the neighborhood. Next door, by the church of Saint-Merri, is the Stravinsky Fountain, with colorful sculptures that children love."},
+  k:[{at:[48.8607,2.3524],es:"La fachada con el tubo de las escaleras en zigzag.",en:"The façade with its zigzag escalator tube."},
+     {at:[48.8595,2.3514],es:"Hacia la iglesia de Saint-Merri, la Fuente Stravinsky.",en:"Toward the church of Saint-Merri, the Stravinsky Fountain."}],
+  x:{es:"Guarda una de las colecciones de arte moderno más grandes de Europa. Mientras dura la obra, parte de ella viaja a otros museos de Francia y del extranjero.",
+     en:"It holds one of the largest modern art collections in Europe. During the works, part of it is traveling to other museums in France and abroad."},
+  w:{es:"Subes hacia el norte por calles peatonales. En un momento verás un edificio que parece refinería.",en:"You are heading north through pedestrian streets. Soon you will see a building that looks like a refinery."},
+  f:["Paris Montmartre Blick aufs Centre Georges-Pompidou.jpg"],
+  s:"Wikipedia; Centre Pompidou"},
+ {g:"🥙",v:"cml",lat:48.8571,lng:2.3596,
+  n:{es:"Rue des Rosiers",en:"Rue des Rosiers"},
+  h:{es:["El barrio judío, el Pletzl","Falafel con fila","Abre en domingo"],en:["The Jewish quarter, the Pletzl","Falafel worth the line","Open on Sundays"]},
+  t:{es:"Es el corazón del barrio judío, que en yidis se llama el Pletzl, la placita. Entre tiendas de moda sobreviven panaderías, librerías y los puestos de falafel más famosos de París.",
+     en:"This is the heart of the Jewish quarter, called the Pletzl in Yiddish, the little square. Among fashion boutiques, bakeries, bookshops and the most famous falafel in Paris live on."},
+  o:{es:"Fíjate en los letreros en hebreo y en las fachadas antiguas de tiendas que ya cambiaron de giro. Muchos muros llevan placas que recuerdan a los niños deportados en la guerra.",
+     en:"Notice the Hebrew signs and the old storefronts whose businesses have changed. Many walls carry plaques remembering the children deported during the war."},
+  l:{es:"L'As du Fallafel es el de la fila. Avanza rápido y se come de pie. Cierra desde el viernes por la tarde hasta el sábado por la noche, por el sabbat. El domingo, en cambio, el barrio está lleno.",
+     en:"L'As du Fallafel is the one with the line. It moves fast, and you eat standing up. It closes from Friday afternoon to Saturday night for the Sabbath. On Sundays, though, the neighborhood is packed."},
+  k:[{at:[48.8574,2.3591],es:"L'As du Fallafel, de fachada verde.",en:"L'As du Fallafel, with its green front."},
+     {d:"a los lados",es:"Las fachadas antiguas de panaderías y tiendas.",en:"The old bakery and shop fronts."}],
+  x:{es:"Detrás de los edificios se esconde el jardín Joseph-Migneret, con nombre de un maestro que salvó a niños judíos. Conserva un trozo de la muralla medieval de Felipe Augusto.",
+     en:"Hidden behind the buildings is the Joseph-Migneret garden, named after a schoolteacher who saved Jewish children. It preserves a piece of Philip Augustus's medieval wall."},
+  w:{es:"Entras a Le Marais, que significa el pantano. Lo que era un humedal se volvió el barrio de los nobles en el siglo diecisiete.",en:"You are entering Le Marais, which means the marsh. What was once wetland became the nobles' district in the seventeenth century."},
+  f:["Rue Rosiers - Paris IV (FR75) - 2021-05-25 - 1.jpg","Paris 4e Rue des Rosiers Café 643.jpg"],
+  s:"Wikipedia; Ville de Paris"},
+ {g:"🗝️",v:"ml",lat:48.8573,lng:2.3627,
+  n:{es:"Museo Carnavalet",en:"Carnavalet Museum"},
+  h:{es:["La historia de París","Colección permanente gratis","Dos palacetes unidos"],en:["The history of Paris","Free permanent collection","Two mansions joined"]},
+  t:{es:"Es el museo de la historia de París, en dos palacetes unidos por una galería. Abrió en 1880 y reabrió en 2021 después de cinco años de obra. La colección permanente es gratuita.",
+     en:"This is the museum of the history of Paris, in two mansions joined by a gallery. It opened in 1880 and reopened in 2021 after five years of works. The permanent collection is free."},
+  o:{es:"Aunque no entres al museo, asómate a los patios y sus jardines recortados. Dentro no te pierdas la sala de letreros antiguos de tiendas ni el cuarto de Marcel Proust.",
+     en:"Even if you skip the museum, peek at the courtyards and their clipped gardens. Inside, do not miss the room of old shop signs or Marcel Proust's bedroom."},
+  l:{es:"Es el plan perfecto si llueve, y muchas piezas están colocadas a la altura de los niños. Cierra los lunes y también el primero de enero.",
+     en:"It is the perfect rainy-day plan, and many pieces are placed at children's eye level. It is closed on Mondays and also on January first."},
+  k:[{d:"de frente",es:"El portón del palacete, con esculturas del Renacimiento.",en:"The mansion's gateway, with Renaissance sculptures."},
+     {d:"dentro",es:"En el primer patio, la estatua de Luis Catorce vestido de romano.",en:"In the first courtyard, the statue of Louis the Fourteenth dressed as a Roman."}],
+  x:{es:"Aquí vivió Madame de Sévigné, la escritora de cartas más célebre de Francia. Llegó en 1677 y se quedó casi veinte años.",
+     en:"Madame de Sévigné, France's most celebrated letter writer, lived here. She arrived in 1677 and stayed for almost twenty years."},
+  w:{es:"Caminas entre palacetes. Los portones cerrados esconden patios que solo se adivinan.",en:"You are walking among mansions. The closed gates hide courtyards you can only guess at."},
+  f:["Carnavalet París 10.JPG","Cour Louis XIV au Musée Carnavalet à Paris le 30 septembre 2016 - 17.jpg","Musee Carnavalet dsc03735.jpg"],
+  s:"Musée Carnavalet – Paris Musées; Wikipedia"},
+ {g:"🏘️",v:"cml",r:60,lat:48.8556,lng:2.3655,
+  n:{es:"Place des Vosges",en:"Place des Vosges"},
+  h:{es:["La plaza planeada más antigua","36 pabellones iguales","Casa de Víctor Hugo"],en:["The oldest planned square","36 matching pavilions","Victor Hugo's house"]},
+  t:{es:"Es la plaza planeada más antigua de París. Enrique IV la mandó hacer y se estrenó en 1612, con el nombre de Plaza Real. La rodean treinta y seis pabellones de ladrillo rojo y piedra, casi idénticos.",
+     en:"This is the oldest planned square in Paris. Henry IV ordered it, and it opened in 1612 as the Royal Square. It is surrounded by thirty-six pavilions of red brick and stone, almost identical."},
+  o:{es:"Dos pabellones son más altos que los demás: el del Rey, al sur, y el de la Reina, al norte. Bajo los arcos hay galerías de arte y, a veces, músicos con muy buena acústica.",
+     en:"Two pavilions are taller than the rest: the King's, to the south, and the Queen's, to the north. Under the arches there are art galleries and sometimes musicians, with very good acoustics."},
+  l:{es:"En el número seis vivió Víctor Hugo dieciséis años. La visita a su departamento es gratuita. Y aquí sí puedes sentarte en el pasto, algo raro en los jardines de París.",
+     en:"Victor Hugo lived at number six for sixteen years. Visiting his apartment is free. And here you may sit on the grass, a rare thing in Paris gardens."},
+  k:[{at:[48.8547,2.3654],es:"El pabellón del Rey, sobre la entrada sur.",en:"The King's pavilion, above the south entrance."},
+     {at:[48.8548,2.3661],es:"En la esquina, la casa de Víctor Hugo.",en:"In the corner, Victor Hugo's house."},
+     {d:"al centro",es:"La estatua ecuestre de Luis Trece, entre los árboles.",en:"The equestrian statue of Louis the Thirteenth, among the trees."}],
+  x:{es:"Antes hubo aquí un palacio real. Junto a él, Enrique II fue herido de muerte en un torneo, en 1559, y su viuda, Catalina de Médici, lo mandó demoler. El nombre actual honra al departamento de los Vosgos, el primero en pagar impuestos a la Revolución.",
+     en:"A royal palace once stood here. Beside it, Henry the Second was mortally wounded in a tournament in 1559, and his widow, Catherine de' Medici, had it torn down. The current name honors the Vosges department, the first to pay taxes to the Revolution."},
+  w:{es:"Sigues por la calle de los Francs-Bourgeois, la única del barrio con casi todas las tiendas abiertas en domingo.",en:"You are following Rue des Francs-Bourgeois, known for shops that stay open on Sundays."},
+  f:["Place des Vosges vue aérienne.png","Paris PlaceDesVosges NordNordEst.JPG","Plaza de los Vosgos, París, Francia, 2026-04-05, DD 13.jpg","Maison de Victor Hugo, place des Vosges à Paris.jpg"],
+  s:"Wikipedia; Maison de Victor Hugo – Paris Musées"},
+ {g:"🗽",v:"l",r:80,lat:48.8530,lng:2.3690,
+  n:{es:"Plaza de la Bastilla",en:"Place de la Bastille"},
+  h:{es:["14 de julio de 1789","Columna de Julio, 1840","Ópera Bastille, 1989"],en:["July 14, 1789","July Column, 1840","Opéra Bastille, 1989"]},
+  t:{es:"Aquí estuvo la fortaleza que el pueblo tomó el 14 de julio de 1789, inicio de la Revolución. No queda casi nada: la demolieron en un año. La columna del centro no recuerda ese día, sino la revolución de julio de 1830.",
+     en:"This was the site of the fortress stormed on July 14, 1789, the start of the Revolution. Almost nothing remains: it was demolished within a year. The column in the center does not mark that day, but the revolution of July 1830."},
+  o:{es:"En la punta está el Genio de la Libertad, dorado, con una cadena rota en la mano. En el pavimento, unas marcas señalan el contorno de la fortaleza.",
+     en:"At the top stands the gilded Spirit of Liberty, holding a broken chain. Markings on the pavement trace the outline of the fortress."},
+  l:{es:"Cuando la tomaron solo había siete presos; lo que buscaban era la pólvora. Y si tomas la línea cinco del metro, en el andén se ven piedras de sus cimientos.",
+     en:"When it was stormed there were only seven prisoners; what the crowd wanted was the gunpowder. And if you take metro line five, you can see stones from its foundations on the platform."},
+  k:[{at:[48.8532,2.3691],es:"La Columna de Julio y el Genio de la Libertad.",en:"The July Column and the Spirit of Liberty."},
+     {at:[48.8527,2.3700],es:"La Ópera Bastille, de vidrio, de 1989.",en:"The glass Opéra Bastille, from 1989."},
+     {at:[48.8510,2.3687],es:"Hacia el sur, el puerto del Arsenal, con barcos en plena ciudad.",en:"To the south, the Arsenal marina, with boats in the middle of the city."}],
+  x:{es:"Bajo la columna hay una cripta con los restos de los caídos en 1830. Parte de las piedras de la Bastilla terminó en el Pont de la Concorde, y otras se vendieron como recuerdo.",
+     en:"Beneath the column is a crypt with the remains of those who fell in 1830. Some of the Bastille's stones ended up in the Pont de la Concorde, and others were sold as souvenirs."},
+  w:{es:"Sales del Marais noble hacia la plaza más combativa de París. Muchas marchas empiezan o terminan ahí.",en:"You are leaving the noble Marais for the most rebellious square in Paris. Many marches begin or end there."},
+  f:["Place de la Bastille, avril 2021.jpg","Place de la Bastille, Paris 25 April 2020.jpg","Colonne de Juillet 972.jpg"],
+  s:"Wikipedia"},
+ {g:"🍨",v:"cml",lat:48.8517,lng:2.3567,
+  n:{es:"Isla de San Luis",en:"Île Saint-Louis"},
+  h:{es:["Un pueblo dentro de París","Helados Berthillon","4,453 habitantes"],en:["A village inside Paris","Berthillon ice cream","4,453 residents"]},
+  t:{es:"Es la hermana tranquila de la isla de la Cité: once hectáreas y unos cuatro mil quinientos habitantes. Se urbanizó en el siglo diecisiete, con palacetes que casi no han cambiado.",
+     en:"This is the quiet sister of the Île de la Cité: eleven hectares and some four and a half thousand residents. It was built up in the seventeenth century, with mansions that have barely changed."},
+  o:{es:"Camina por la calle Saint-Louis-en-l'Île y levanta la vista: el reloj de la iglesia cuelga hacia la calle como letrero de tienda.",
+     en:"Walk along Rue Saint-Louis-en-l'Île and look up: the church clock hangs over the street like a shop sign."},
+  l:{es:"Berthillon, en el número treinta y uno, hace el helado más famoso de París. Los locales lo comen también en invierno. Si está cerrado, muchos cafés de la isla venden el mismo.",
+     en:"Berthillon, at number thirty-one, makes the most famous ice cream in Paris. Locals eat it in winter too. If it is closed, many cafés on the island sell the same one."},
+  k:[{d:"de frente",es:"La fachada de madera de Berthillon.",en:"Berthillon's wooden storefront."},
+     {at:[48.8530,2.3525],es:"Al cruzar el Pont Saint-Louis, Notre-Dame vista por detrás.",en:"Across the Pont Saint-Louis, Notre-Dame seen from behind."}],
+  x:{es:"Antes eran dos islotes, uno de ellos llamado isla de las Vacas porque servía de pastizal. Los unieron para construir. La escultora Camille Claudel tuvo su taller en el quai de Bourbon.",
+     en:"It used to be two islets, one of them called the Isle of Cows because it was pasture. They were joined to build on. The sculptor Camille Claudel had her studio on the Quai de Bourbon."},
+  w:{es:"Es el tramo largo. Bajas hacia el Sena y cruzas un puente: el ruido de la ciudad se apaga.",en:"This is the long stretch. You head down to the Seine and cross a bridge: the city noise fades."},
+  f:["Le quai de Béthune dans l'île St Louis, le pont de la Tournelle et la Seine.jpg","Île Saint-Louis - Quai d'Orléans (Paris).jpg"],
+  s:"Wikipedia; Berthillon"}
+]}
+});
+Object.assign(TOURS,{
+par3:{name:"París 3 · Louvre, Ópera y Tullerías",city:"par",lang:"es-MX",pois:[
+ {g:"🖼️",v:"cml",r:60,lat:48.8612,lng:2.3352,
+  n:{es:"Museo del Louvre",en:"Louvre Museum"},
+  h:{es:["Fortaleza del siglo XII","Museo desde 1793","9 millones de visitas en 2025"],en:["12th-century fortress","A museum since 1793","9 million visitors in 2025"]},
+  t:{es:"Empezó como fortaleza a fines del siglo doce, luego fue palacio de los reyes y abrió como museo el 10 de agosto de 1793, en plena Revolución. Es el museo más visitado del mundo: nueve millones de personas en 2025.",
+     en:"It began as a fortress in the late twelfth century, became the kings' palace, and opened as a museum on August 10, 1793, in the middle of the Revolution. It is the most visited museum in the world: nine million people in 2025."},
+  o:{es:"Desde este patio, la pirámide de Pei, de 1989, contrasta con el palacio que la rodea. Atraviesa el arco del reloj hacia la Cour Carrée: es el patio más elegante y suele estar casi vacío.",
+     en:"From this courtyard, Pei's 1989 pyramid contrasts with the palace around it. Go through the clock archway into the Cour Carrée: it is the most elegant courtyard and is often nearly empty."},
+  l:{es:"Cierra los martes y también el primero de enero. Si solo quieres la foto, ven de noche: los patios quedan abiertos y con mucha menos gente. Los parisinos aconsejan no intentar verlo todo: elige tres salas.",
+     en:"It is closed on Tuesdays and also on January first. If you only want the photo, come at night: the courtyards stay open and there are far fewer people. Parisians advise you not to try to see it all: pick three rooms."},
+  k:[{at:[48.8609,2.3377],es:"El Pabellón del Reloj, entrada a la Cour Carrée.",en:"The Clock Pavilion, the way into the Cour Carrée."},
+     {at:[48.8638,2.3288],es:"Hacia el jardín, el eje que une el Louvre, el obelisco y el Arco del Triunfo.",en:"Toward the garden, the axis linking the Louvre, the obelisk and the Arc de Triomphe."}],
+  x:{es:"En el sótano se ven los muros de la fortaleza medieval. El palacio dejó de ser residencia real cuando Luis Catorce se mudó a Versalles, en 1682, y los artistas ocuparon sus salas.",
+     en:"In the basement you can see the walls of the medieval fortress. It stopped being the royal residence when Louis the Fourteenth moved to Versailles in 1682, and artists took over its rooms."},
+  w:{es:"Empiezas en el patio de los reyes.",en:"You start in the courtyard of the kings."},
+  f:["West facade of the Cour Carrée, Louvre Palace, Paris 5 October 2017.jpg"],
+  s:"Wikipedia; Musée du Louvre"},
+ {g:"⬛",v:"cml",r:45,lat:48.8637,lng:2.3370,
+  n:{es:"Palais-Royal y las columnas de Buren",en:"Palais-Royal and the Buren columns"},
+  h:{es:["1633 – 1639 · Richelieu","Columnas a rayas de 1986","El discurso que encendió 1789"],en:["1633 – 1639 · Richelieu","Striped columns from 1986","The speech that sparked 1789"]},
+  t:{es:"El cardenal Richelieu se construyó este palacio en la década de 1630 y se lo dejó al rey. En el patio están las columnas a rayas de Daniel Buren, de 1986: los parisinos las odiaron al principio y hoy son de los lugares más fotografiados.",
+     en:"Cardinal Richelieu built himself this palace in the 1630s and left it to the king. The courtyard holds Daniel Buren's striped columns, from 1986: Parisians hated them at first, and today they are among the most photographed spots."},
+  o:{es:"Las columnas tienen alturas distintas y puedes subirte a las bajas. Luego pasa al jardín: arcos en los cuatro lados y tiendas antiguas de medallas, guantes y plumas.",
+     en:"The columns have different heights, and you can stand on the short ones. Then step into the garden: arcades on all sides and old shops selling medals, gloves and pens."},
+  l:{es:"El jardín es el secreto mejor guardado del centro: silencioso, gratis y a dos minutos del Louvre. La escritora Colette vivió aquí, con ventana a los árboles.",
+     en:"The garden is the best-kept secret downtown: quiet, free and two minutes from the Louvre. The writer Colette lived here, with a window over the trees."},
+  k:[{d:"al centro",es:"Las columnas a rayas blancas y negras.",en:"The black and white striped columns."},
+     {at:[48.8652,2.3379],es:"Tras la doble columnata, el jardín.",en:"Beyond the double colonnade, the garden."}],
+  x:{es:"En julio de 1789, en un café de estos arcos, Camille Desmoulins se subió a una mesa y llamó al pueblo a las armas. Dos días después cayó la Bastilla.",
+     en:"In July 1789, at a café under these arcades, Camille Desmoulins climbed on a table and called the people to arms. Two days later the Bastille fell."},
+  w:{es:"Cruzas la calle de Rivoli. Junto al metro hay una entrada hecha con bolas de vidrio de colores: es una obra de arte.",en:"You are crossing Rue de Rivoli. One of the metro entrances here is made of colored glass balls: it is a work of art."},
+  f:["Palais Royal, Paris 8 September 2019.jpg","Conseil d'Etat Paris WA.jpg"],
+  s:"Wikipedia; Ministerio de Cultura de Francia"},
+ {g:"🛍️",v:"ml",lat:48.8667,lng:2.3397,
+  n:{es:"Galería Vivienne",en:"Galerie Vivienne"},
+  h:{es:["1823 · 176 metros","Mosaicos de Facchina","El centro comercial del siglo XIX"],en:["1823 · 176 meters","Facchina mosaics","A 19th-century shopping mall"]},
+  t:{es:"Mucho antes de los centros comerciales, París inventó los pasajes: calles techadas con vidrio para comprar sin lodo ni lluvia. Este, de 1823, mide ciento setenta y seis metros y es de los más elegantes que quedan.",
+     en:"Long before shopping malls, Paris invented the passages: glass-roofed streets for shopping without mud or rain. This one, from 1823, is one hundred and seventy-six meters long and one of the most elegant left."},
+  o:{es:"Mira el piso: los mosaicos son del taller de Facchina, el mismo artesano italiano que trabajó en la Ópera. Arriba, ninfas y diosas sostienen el techo de vidrio.",
+     en:"Look at the floor: the mosaics come from the workshop of Facchina, the Italian craftsman who also worked on the Opera. Above, nymphs and goddesses hold up the glass roof."},
+  l:{es:"Entra por la calle des Petits-Champs y busca la librería antigua y la vinatería Legrand. En diciembre la decoran, y es un buen refugio del frío.",
+     en:"Enter from Rue des Petits-Champs and look for the old bookshop and the Legrand wine store. It is decorated in December, and it makes a good shelter from the cold."},
+  k:[{d:"arriba",es:"El techo de vidrio y los relieves de diosas.",en:"The glass roof and the reliefs of goddesses."},
+     {d:"en la base",es:"El piso de mosaico, con motivos de color.",en:"The mosaic floor, with colored patterns."}],
+  x:{es:"El diseñador Kenzo Takada abrió aquí su primera tienda y presentó su primer desfile en París. La galería es monumento histórico desde 1974.",
+     en:"Designer Kenzo Takada opened his first shop here and held his first Paris show. The gallery has been a historic monument since 1974."},
+  w:{es:"Cruzas el jardín completo del Palais-Royal, por debajo de los arcos si llueve.",en:"You are crossing the whole Palais-Royal garden, under the arcades if it rains."},
+  f:["GalerieVivienne1.jpg","Vivienne.jpg","Paris - galerie Vivienne - msu -2026-09-16 18-14-06 001.jpg"],
+  s:"Wikipedia"},
+ {g:"🎭",v:"cml",r:50,lat:48.8714,lng:2.3317,
+  n:{es:"Ópera Garnier",en:"Palais Garnier"},
+  h:{es:["1861 – 1875 · Charles Garnier","El Fantasma de la Ópera","Techo de Chagall, 1964"],en:["1861 – 1875 · Charles Garnier","The Phantom of the Opera","Chagall ceiling, 1964"]},
+  t:{es:"Napoleón Tercero la encargó y Charles Garnier la terminó en 1875. Aquí ocurre El Fantasma de la Ópera, y la novela tiene base real: el 20 de mayo de 1896 cayó un contrapeso del candelabro y mató a una espectadora.",
+     en:"Napoleon the Third commissioned it, and Charles Garnier finished it in 1875. The Phantom of the Opera is set here, and the novel has a real basis: on May 20, 1896, a chandelier counterweight fell and killed a woman in the audience."},
+  o:{es:"En lo alto, Apolo levanta su lira dorada. Dentro, el candelabro pesa unas siete toneladas y cuelga bajo un techo que Marc Chagall pintó en 1964, encima del original, que sigue debajo.",
+     en:"At the top, Apollo raises his golden lyre. Inside, the chandelier weighs about seven tons and hangs beneath a ceiling Marc Chagall painted in 1964, over the original, which is still underneath."},
+  l:{es:"El lago del Fantasma existe, más o menos: bajo el edificio hay un depósito de agua donde practican los buzos de los bomberos, y hasta tiene peces.",
+     en:"The Phantom's lake exists, more or less: beneath the building is a water tank where fire brigade divers train, and it even has fish."},
+  k:[{at:[48.8720,2.3317],es:"La fachada, con Apolo en la cima.",en:"The façade, with Apollo at the top."},
+     {at:[48.8640,2.3345],es:"A tu espalda, la avenida de la Ópera, recta hasta el Louvre.",en:"Behind you, Avenue de l'Opéra, straight to the Louvre."}],
+  x:{es:"La avenida de la Ópera es de las pocas sin árboles: así nada tapa la vista del edificio. Hoy aquí se presenta sobre todo ballet; la mayoría de las óperas pasó a la Bastilla en 1989.",
+     en:"Avenue de l'Opéra is one of the few without trees, so nothing blocks the view of the building. Today it mainly hosts ballet; most operas moved to the Bastille in 1989."},
+  w:{es:"Entras al París de Haussmann: avenidas rectas y edificios de la misma altura, con balcones corridos en el segundo y el quinto piso.",en:"You are entering Haussmann's Paris: straight avenues and buildings of equal height, with long balconies on the second and fifth floors."},
+  f:["Paris Opera full frontal architecture, May 2009.jpg","Paris Palais Garnier 2010-04-06 16.55.07.jpg"],
+  s:"France.fr (Atout France); Sortir à Paris; Wikipedia"},
+ {g:"🎄",v:"cml",r:50,lat:48.8734,lng:2.3322,
+  n:{es:"Galerías Lafayette",en:"Galeries Lafayette"},
+  h:{es:["Cúpula de vidrio de 1912","Un avión aterrizó en su techo","Terraza gratuita"],en:["Glass dome from 1912","A plane landed on its roof","Free rooftop terrace"]},
+  t:{es:"Es la tienda departamental más famosa de París. Su gran cúpula de vidrio de colores, de 1912, es una joya del art nouveau. En la temporada navideña cuelga bajo ella un árbol gigante, y los aparadores de la calle atraen a miles de familias.",
+     en:"This is the most famous department store in Paris. Its great stained-glass dome, from 1912, is an Art Nouveau jewel. In the holiday season a giant tree hangs beneath it, and the street windows draw thousands of families."},
+  o:{es:"Entra aunque no compres: párate en la planta baja, justo bajo la cúpula, y mira hacia arriba los balcones dorados.",
+     en:"Go in even if you are not shopping: stand on the ground floor, right under the dome, and look up at the golden balconies."},
+  l:{es:"Sube a la terraza de la azotea: es gratis y tiene vista a la Ópera y a la Torre Eiffel. El día primero de enero la tienda cierra, pero los aparadores se ven desde la calle.",
+     en:"Go up to the rooftop terrace: it is free, with views of the Opera and the Eiffel Tower. The store is closed on January first, but you can see the windows from the street."},
+  k:[{d:"arriba",es:"La cúpula y, en temporada, el árbol de Navidad.",en:"The dome and, in season, the Christmas tree."},
+     {at:[48.8720,2.3317],es:"La parte de atrás de la Ópera Garnier.",en:"The back of the Palais Garnier."}],
+  x:{es:"El 19 de enero de 1919, el piloto Jules Védrines aterrizó su avión en esta azotea para ganar un premio de veinticinco mil francos. Estaba prohibido y lo multaron, pero cobró.",
+     en:"On January 19, 1919, pilot Jules Védrines landed his plane on this rooftop to win a prize of twenty-five thousand francs. It was forbidden and he was fined, but he collected."},
+  w:{es:"Rodeas la Ópera por detrás, hasta el bulevar Haussmann, la calle de los grandes almacenes.",en:"You are circling behind the Opera to Boulevard Haussmann, the street of the department stores."},
+  f:["Galeries Lafayette Haussmann 1.jpg"],
+  s:"Wikipedia FR; Still in Paris (temporada 2026)"},
+ {g:"💍",v:"l",r:45,lat:48.8675,lng:2.3295,
+  n:{es:"Place Vendôme",en:"Place Vendôme"},
+  h:{es:["Joyerías y el Ritz","Columna de Austerlitz","Derribada en 1871"],en:["Jewelers and the Ritz","Austerlitz column","Toppled in 1871"]},
+  t:{es:"Es la plaza del lujo: las grandes joyerías y el hotel Ritz. La diseñó Jules Hardouin-Mansart para Luis Catorce. Napoleón puso al centro una columna por la victoria de Austerlitz, recubierta con el bronce de cañones enemigos.",
+     en:"This is the square of luxury: the great jewelers and the Ritz hotel. Jules Hardouin-Mansart designed it for Louis the Fourteenth. Napoleon placed a column in the center for his victory at Austerlitz, clad in bronze from enemy cannons."},
+  o:{es:"Sigue la espiral de la columna: cuenta la campaña de Austerlitz como si fuera una historieta. Arriba está Napoleón vestido de emperador romano.",
+     en:"Follow the spiral on the column: it tells the story of the Austerlitz campaign like a comic strip. At the top is Napoleon dressed as a Roman emperor."},
+  l:{es:"Junto a la entrada del número trece, bajo el alféizar de una ventana, hay un metro de mármol. Se colocaron después de la Revolución para que la gente aprendiera la nueva medida.",
+     en:"By the entrance of number thirteen, beneath a window sill, there is a marble meter. They were installed after the Revolution so people could learn the new measure."},
+  k:[{d:"al centro",es:"La columna y su espiral de bronce.",en:"The column and its bronze spiral."},
+     {at:[48.8680,2.3286],es:"El hotel Ritz, donde se hospedaron Coco Chanel y Hemingway.",en:"The Ritz hotel, where Coco Chanel and Hemingway stayed."}],
+  x:{es:"La Comuna de París derribó la columna en 1871. Culparon al pintor Gustave Courbet y lo condenaron a pagar la reconstrucción. Se exilió en Suiza y ahí murió.",
+     en:"The Paris Commune toppled the column in 1871. The painter Gustave Courbet was blamed and ordered to pay for rebuilding it. He went into exile in Switzerland and died there."},
+  w:{es:"Bajas por la calle de la Paix, una de las más caras del Monopoly francés.",en:"You are walking down Rue de la Paix, one of the most expensive streets in French Monopoly."},
+  f:["Place Vendome, Paris 20 April 2011.jpg","The Place Vendôme Column-Paris.jpg"],
+  s:"Wikipedia"},
+ {g:"🎡",v:"cml",r:60,lat:48.8641,lng:2.3270,
+  n:{es:"Jardín de las Tullerías",en:"Tuileries Garden"},
+  h:{es:["1564 · Catalina de Médici","Abierto al público en 1667","Mercado navideño"],en:["1564 · Catherine de' Medici","Open to the public in 1667","Christmas market"]},
+  t:{es:"Catalina de Médici lo creó en 1564 como jardín de su palacio. El palacio ardió en 1871, pero el jardín quedó, y desde entonces une el Louvre con la Plaza de la Concordia. En invierno, el lado de la calle de Rivoli se llena con el mercado navideño y la rueda de la fortuna.",
+     en:"Catherine de' Medici created it in 1564 as the garden of her palace. The palace burned in 1871, but the garden remained, and it still links the Louvre with Place de la Concorde. In winter, the Rue de Rivoli side fills with the Christmas market and the Ferris wheel."},
+  o:{es:"Hay estatuas de Maillol entre los setos y dos estanques redondos con sillas alrededor. Al fondo, hacia la Concordia, está el Museo de la Orangerie, con los Nenúfares de Monet.",
+     en:"There are Maillol statues among the hedges and two ponds ringed with chairs. At the far end, toward Concorde, is the Orangerie museum, with Monet's Water Lilies."},
+  l:{es:"Tullerías viene de tejas: aquí había fábricas de tejas antes del palacio. Cerca de la calle de Rivoli, el salón Angelina sirve un chocolate caliente espeso con el que muchos parisinos crecieron.",
+     en:"Tuileries comes from tiles: there were tile factories here before the palace. Near Rue de Rivoli, the Angelina tearoom serves a thick hot chocolate many Parisians grew up with."},
+  k:[{at:[48.8617,2.3329],es:"Hacia el este, el pequeño Arco del Carrusel y el Louvre.",en:"To the east, the small Arc du Carrousel and the Louvre."},
+     {at:[48.8655,2.3212],es:"Hacia el oeste, el obelisco y, a lo lejos, el Arco del Triunfo.",en:"To the west, the obelisk and, in the distance, the Arc de Triomphe."},
+     {at:[48.8600,2.3266],es:"Al otro lado del Sena, los relojes del Museo de Orsay.",en:"Across the Seine, the clocks of the Musée d'Orsay."}],
+  x:{es:"Durante los Juegos Olímpicos de 2024, el pebetero estuvo en este jardín y cada noche subía al cielo colgado de un globo.",
+     en:"During the 2024 Olympic Games, the cauldron stood in this garden and rose into the sky every evening beneath a balloon."},
+  w:{es:"Cruzas la calle de Rivoli, con sus arcos iguales a lo largo de más de un kilómetro.",en:"You are crossing Rue de Rivoli, with matching arcades for more than a kilometer."},
+  f:["Jardin des Tuileries - panoramio - Javier B.jpg","Grande Roue de Paris - Louvre et Jardins des Tuileries.jpg"],
+  s:"Wikipedia; expo.paris (temporada 2026)"},
+ {g:"🕰️",v:"ml",r:55,lat:48.8601,lng:2.3257,
+  n:{es:"Museo de Orsay",en:"Musée d'Orsay"},
+  h:{es:["Estación de tren de 1900","Museo desde 1986","La mayor colección impresionista"],en:["Railway station from 1900","A museum since 1986","The largest Impressionist collection"]},
+  t:{es:"Era una estación de tren, construida para la Exposición Universal de 1900. Desde 1986 es museo y guarda la mayor colección impresionista del mundo: Monet, Renoir, Degas, Cézanne y Van Gogh.",
+     en:"It was a railway station, built for the 1900 World's Fair. Since 1986 it has been a museum holding the world's largest Impressionist collection: Monet, Renoir, Degas, Cézanne and Van Gogh."},
+  o:{es:"En la fachada todavía se leen los nombres de las ciudades a las que salían los trenes. Dentro, sube al quinto piso y mira París a través del gran reloj de vidrio.",
+     en:"The façade still shows the names of the cities the trains served. Inside, go up to the fifth floor and look at Paris through the giant glass clock."},
+  l:{es:"Cierra los lunes. El primero de enero de 2027 está anunciado como abierto, cuando el Louvre cierra. En la explanada, a los niños les encantan el rinoceronte y el elefante de hierro.",
+     en:"It is closed on Mondays. It is listed as open on January 1, 2027, when the Louvre is closed. On the forecourt, children love the cast-iron rhinoceros and elephant."},
+  k:[{at:[48.8603,2.3266],es:"Los dos relojes gigantes de la fachada.",en:"The two giant clocks on the façade."},
+     {at:[48.8641,2.3270],es:"Al otro lado del río, las Tullerías y el Louvre.",en:"Across the river, the Tuileries and the Louvre."}],
+  x:{es:"La estación quedó obsoleta muy pronto: los trenes eléctricos eran más largos que sus andenes. Estuvo a punto de ser demolida, y Orson Welles filmó aquí El proceso.",
+     en:"The station became obsolete quickly: electric trains were longer than its platforms. It was nearly demolished, and Orson Welles filmed The Trial here."},
+  w:{es:"Cruzas el Sena por la pasarela peatonal. Párate a la mitad: ves el Louvre, Orsay y el Grand Palais.",en:"You are crossing the Seine on the footbridge. Stop halfway: you can see the Louvre, Orsay and the Grand Palais."},
+  f:["Musée d'Orsay, North-West view, Paris 7e 140402.jpg","Paryż orsay.JPG","Gare d'Orsay (49570190081).jpg"],
+  s:"Wikipedia; Evengestion y Still in Paris (horarios del 1 de enero)"}
+]},
+par4:{name:"París 4 · Torre Eiffel y Campos Elíseos",city:"par",lang:"es-MX",pois:[
+ {g:"🎖️",v:"l",r:130,lat:48.8737,lng:2.2953,
+  n:{es:"Arco del Triunfo",en:"Arc de Triomphe"},
+  h:{es:["Encargado en 1806","Casi 50 metros de alto","Tumba del Soldado Desconocido"],en:["Commissioned in 1806","Almost 50 meters tall","Tomb of the Unknown Soldier"]},
+  t:{es:"Napoleón lo mandó hacer en 1806, tras la batalla de Austerlitz, pero no lo vio terminado. Mide casi cincuenta metros. Debajo está la tumba de un soldado desconocido de la Primera Guerra Mundial, con una llama que no se apaga.",
+     en:"Napoleon ordered it in 1806, after the battle of Austerlitz, but he never saw it finished. It stands almost fifty meters tall. Beneath it lies an unknown soldier from the First World War, with a flame that never goes out."},
+  o:{es:"Mira el relieve de la derecha, del lado de los Campos Elíseos: es La Marsellesa, de François Rude, la escultura más famosa del arco. Dentro están grabados los nombres de batallas y generales.",
+     en:"Look at the relief on the right, on the Champs-Élysées side: it is La Marseillaise, by François Rude, the arch's most famous sculpture. The names of battles and generals are carved inside."},
+  l:{es:"Nunca cruces la glorieta a pie: hay un túnel desde la acera de los Campos Elíseos. Cada tarde, a las seis y media, los veteranos reavivan la llama; cualquiera puede verlo. Y la azotea tiene mejor vista que la Torre Eiffel, porque desde aquí sí se ve la torre.",
+     en:"Never cross the roundabout on foot: there is a tunnel from the Champs-Élysées sidewalk. Every evening at half past six, veterans rekindle the flame, and anyone can watch. And the rooftop beats the Eiffel Tower for views, because from here you can see the tower."},
+  k:[{at:[48.8656,2.3212],es:"Los Campos Elíseos, en línea recta hasta el obelisco y el Louvre.",en:"The Champs-Élysées, straight to the obelisk and the Louvre."},
+     {at:[48.8925,2.2360],es:"Del lado contrario, el Gran Arco de La Défense.",en:"On the opposite side, the Grande Arche of La Défense."}],
+  x:{es:"Doce avenidas salen de aquí en forma de estrella; por eso los parisinos le siguen diciendo l'Étoile. Fue el arco de triunfo más alto del mundo hasta 1938, cuando se terminó el Monumento a la Revolución, en la Ciudad de México.",
+     en:"Twelve avenues radiate from here like a star, which is why Parisians still call it l'Étoile. It was the tallest triumphal arch in the world until 1938, when the Monument to the Revolution in Mexico City was completed."},
+  w:{es:"Empiezas en lo más alto de los Campos Elíseos.",en:"You start at the top of the Champs-Élysées."},
+  f:["Arc de Triomphe - Août 2026.jpg"],
+  s:"Wikipedia; Centre des monuments nationaux"},
+ {g:"📸",v:"cml",r:60,lat:48.8621,lng:2.2885,
+  n:{es:"Trocadéro",en:"Trocadéro"},
+  h:{es:["La vista clásica a la torre","Palacio de Chaillot, 1937","Un nombre que viene de Cádiz"],en:["The classic tower view","Palais de Chaillot, 1937","A name that comes from Cádiz"]},
+  t:{es:"Esta es la vista más famosa de la Torre Eiffel. La explanada separa las dos alas del Palacio de Chaillot, de 1937. Aquí, el 10 de diciembre de 1948, la ONU adoptó la Declaración Universal de los Derechos Humanos.",
+     en:"This is the most famous view of the Eiffel Tower. The terrace separates the two wings of the Palais de Chaillot, from 1937. Here, on December 10, 1948, the United Nations adopted the Universal Declaration of Human Rights."},
+  o:{es:"Las estatuas doradas de la explanada enmarcan muy bien la foto. Abajo, los jardines bajan en terrazas hasta el Sena.",
+     en:"The golden statues along the terrace frame the photo nicely. Below, the gardens step down to the Seine."},
+  l:{es:"Ven antes de las nueve de la mañana y casi tendrás la explanada para ti. Cuida bolsas y celular, y no firmes peticiones de nadie: es un truco para distraerte.",
+     en:"Come before nine in the morning and you will have the terrace almost to yourself. Watch your bags and phone, and do not sign anyone's petition: it is a trick to distract you."},
+  k:[{at:[48.8582,2.2945],es:"La Torre Eiffel, al otro lado del río.",en:"The Eiffel Tower, across the river."},
+     {d:"a los lados",es:"Las dos alas curvas del Palacio de Chaillot.",en:"The two curved wings of the Palais de Chaillot."}],
+  x:{es:"El nombre es español: Trocadero es un fuerte junto a Cádiz que las tropas francesas tomaron en 1823. París bautizó la colina en recuerdo de esa batalla.",
+     en:"The name is Spanish: Trocadero is a fort near Cádiz that French troops captured in 1823. Paris named the hill in memory of that battle."},
+  w:{es:"Bajas por la avenida Kléber. Prepárate: la torre aparece de golpe, entre los dos edificios.",en:"You are walking down Avenue Kléber. Get ready: the tower appears all at once, between the two buildings."},
+  f:["Trocadéro as seen from the Eiffel Tower, 25 September 2010.jpg","Palais de Chaillot - 20150801 16h02 (10625).jpg","Trocadero 2016 (4).jpg"],
+  s:"Wikipedia; Bataille du Trocadéro (Wikipedia FR)"},
+ {g:"🗼",v:"cml",r:170,lat:48.8583,lng:2.2944,
+  n:{es:"Torre Eiffel",en:"Eiffel Tower"},
+  h:{es:["1887 – 1889","330 metros","Iba a durar 20 años"],en:["1887 – 1889","330 meters","Meant to last 20 years"]},
+  t:{es:"La empresa de Gustave Eiffel la levantó en dos años para la Exposición Universal de 1889. Iba a desmontarse a los veinte años; la salvó su utilidad como antena de radio. Con trescientos treinta metros, fue lo más alto del mundo durante cuarenta y un años.",
+     en:"Gustave Eiffel's company put it up in two years for the 1889 World's Fair. It was meant to be taken down after twenty years; its usefulness as a radio antenna saved it. At three hundred and thirty meters, it was the tallest structure in the world for forty-one years."},
+  o:{es:"Bajo el primer piso, en letras doradas, están los nombres de setenta y dos científicos e ingenieros franceses. Cuando oscurece, la torre centellea cinco minutos al inicio de cada hora.",
+     en:"Below the first floor, in gold letters, are the names of seventy-two French scientists and engineers. After dark, the tower sparkles for five minutes at the start of every hour."},
+  l:{es:"Subir por las escaleras al segundo piso es más barato y con menos fila: son unos seiscientos escalones. El 31 de diciembre cierra a las nueve de la noche, y no hay fuegos artificiales aquí: son en el Arco del Triunfo.",
+     en:"Taking the stairs to the second floor is cheaper with a shorter line: about six hundred steps. On December 31 it closes at nine in the evening, and there are no fireworks here: they are at the Arc de Triomphe."},
+  k:[{d:"arriba",es:"El encaje de hierro, y los nombres dorados bajo el primer piso.",en:"The iron lacework, and the golden names below the first floor."},
+     {at:[48.8621,2.2885],es:"Al otro lado del río, el Trocadéro.",en:"Across the river, the Trocadéro."},
+     {at:[48.8530,2.3030],es:"El Campo Marte y, al fondo, la Escuela Militar.",en:"The Champ de Mars and, at the far end, the École Militaire."}],
+  x:{es:"Muchos artistas firmaron una protesta contra ella. En lo más alto, Eiffel se hizo un departamento privado, donde recibió a Thomas Edison.",
+     en:"Many artists signed a protest against it. At the very top, Eiffel built himself a private apartment, where he hosted Thomas Edison."},
+  w:{es:"Bajas por los jardines y cruzas el puente de Iéna. A la orilla del río hay un carrusel, frente a la torre.",en:"You go down through the gardens and cross the Pont d'Iéna. By the river there is a carousel facing the tower."},
+  f:["Tour Eiffel Wikimedia Commons (cropped).jpg"],
+  s:"Wikipedia; Que faire à Paris (horario del 31 de diciembre)"},
+ {g:"🔥",v:"cml",r:45,lat:48.8642,lng:2.3008,
+  n:{es:"Llama de la Libertad",en:"Flame of Liberty"},
+  h:{es:["Copia de la antorcha de Nueva York","Memorial de Lady Di","El Zuavo que mide las crecidas"],en:["Replica of the New York torch","Princess Diana memorial","The Zouave that measures floods"]},
+  t:{es:"Es una copia en tamaño real de la llama de la Estatua de la Libertad, cubierta de hoja de oro. Está justo encima del túnel donde murió la princesa Diana el 31 de agosto de 1997, y desde entonces la gente le deja flores aquí.",
+     en:"This is a full-size, gold-leafed replica of the flame on the Statue of Liberty. It stands right above the tunnel where Princess Diana died on August 31, 1997, and people have left flowers here ever since."},
+  o:{es:"Asómate al Pont de l'Alma y busca, pegado al pilar, a un soldado de piedra: es el Zuavo.",
+     en:"Look over the Pont de l'Alma and find a stone soldier against the pier: he is the Zouave."},
+  l:{es:"Los parisinos usan al Zuavo para medir las crecidas del Sena. Si el agua le llega a los pies, hay que estar atentos. En la gran inundación de 1910 le llegó a los hombros.",
+     en:"Parisians use the Zouave to gauge the Seine's floods. When the water reaches his feet, it is time to pay attention. In the great flood of 1910 it reached his shoulders."},
+  k:[{d:"de frente",es:"La llama dorada sobre su base de mármol.",en:"The golden flame on its marble base."},
+     {at:[48.8634,2.3015],es:"El puente, con el Zuavo en su pilar.",en:"The bridge, with the Zouave on its pier."},
+     {at:[48.8582,2.2945],es:"La Torre Eiffel, río abajo.",en:"The Eiffel Tower, downstream."}],
+  x:{es:"La llama se colocó en 1989, ocho años antes del accidente, como símbolo de la amistad entre Francia y Estados Unidos. No se hizo para Diana, pero la gente la adoptó.",
+     en:"The flame was installed in 1989, eight years before the accident, as a symbol of friendship between France and the United States. It was not made for Diana, but people adopted it."},
+  w:{es:"Sigues el Sena río arriba. En este muelle salen los barcos turísticos.",en:"You are following the Seine upstream. The sightseeing boats leave from these quays."},
+  f:["Sculpture pont de l'alma Paris FRA.jpg","Paris Flamme de la Liberté 1.jpg","Paris-zouave-pont-de-l-alma.jpg"],
+  s:"Wikipedia; Crue de la Seine de 1910 (Wikipedia FR)"},
+ {g:"⚔️",v:"ml",r:90,lat:48.8577,lng:2.3130,
+  n:{es:"Los Inválidos",en:"Les Invalides"},
+  h:{es:["Hospital de soldados de Luis XIV","Tumba de Napoleón","Cúpula de 107 metros"],en:["Louis XIV's soldiers' hospital","Napoleon's tomb","107-meter dome"]},
+  t:{es:"Luis Catorce lo fundó para cuidar a los soldados heridos y ancianos, y todavía viven veteranos aquí. Bajo la cúpula dorada, de ciento siete metros, está la tumba de Napoleón.",
+     en:"Louis the Fourteenth founded it to care for wounded and elderly soldiers, and veterans still live here. Beneath the golden dome, one hundred and seven meters high, is Napoleon's tomb."},
+  o:{es:"La fachada tiene casi doscientos metros. Mira las ventanas del techo: cada una tiene la forma de una armadura distinta.",
+     en:"The façade is almost two hundred meters long. Look at the dormer windows: each is shaped like a different suit of armor."},
+  l:{es:"La entrada al patio principal es libre y ahí están los cañones. El museo y la tumba se pagan. Cierra el primero de enero.",
+     en:"The main courtyard is free to enter, and that is where the cannons are. The museum and tomb charge admission. It is closed on January first."},
+  k:[{at:[48.8551,2.3125],es:"La cúpula dorada, sobre la tumba de Napoleón.",en:"The golden dome, above Napoleon's tomb."},
+     {at:[48.8636,2.3136],es:"Hacia el río, el puente Alejandro Tercero y el Grand Palais.",en:"Toward the river, Pont Alexandre III and the Grand Palais."}],
+  x:{es:"La mañana del 14 de julio de 1789, la multitud entró primero aquí y se llevó los fusiles. Les faltaba la pólvora, y por eso fueron a la Bastilla.",
+     en:"On the morning of July 14, 1789, the crowd came here first and took the muskets. They still needed gunpowder, and that is why they went to the Bastille."},
+  w:{es:"Cruzas el puente del Alma y sigues por la orilla izquierda, entre embajadas y ministerios.",en:"You cross the Pont de l'Alma and continue along the Left Bank, among embassies and ministries."},
+  f:["Cúpula de los Inválidos, París, Francia, 2022-10-29, DD 142.jpg","Hôtel des Invalides from the Eiffel Tower, 23 July 2009.jpg","Invalides aerial view.jpg"],
+  s:"Wikipedia; Prise de la Bastille (Wikipedia FR)"},
+ {g:"✨",v:"cml",r:60,lat:48.8636,lng:2.3136,
+  n:{es:"Puente Alejandro III",en:"Pont Alexandre III"},
+  h:{es:["Exposición Universal de 1900","El puente más adornado","Monumento histórico"],en:["1900 World's Fair","The most ornate bridge","Historic monument"]},
+  t:{es:"Es el puente más adornado de París. Se construyó para la Exposición Universal de 1900 y lleva el nombre del zar Alejandro Tercero, en honor a la alianza entre Francia y Rusia.",
+     en:"This is the most ornate bridge in Paris. It was built for the 1900 World's Fair and is named after Tsar Alexander the Third, in honor of the alliance between France and Russia."},
+  o:{es:"Cuatro caballos alados dorados coronan las columnas de las esquinas. Entre los faroles hay querubines, ninfas y monstruos marinos.",
+     en:"Four gilded winged horses crown the corner columns. Among the lampposts there are cherubs, nymphs and sea monsters."},
+  l:{es:"Quédate para la hora azul, justo después del atardecer: se prenden los faroles y la Torre Eiffel queda al fondo. Es la foto que muchos parisinos eligen para su boda.",
+     en:"Stay for the blue hour, just after sunset: the lamps come on and the Eiffel Tower stands in the background. It is the photo many Parisians choose for their wedding."},
+  k:[{d:"arriba",es:"Los caballos alados dorados.",en:"The gilded winged horses."},
+     {at:[48.8582,2.2945],es:"Río abajo, la Torre Eiffel.",en:"Downstream, the Eiffel Tower."},
+     {at:[48.8551,2.3125],es:"Hacia el sur, la cúpula de los Inválidos, alineada con el puente.",en:"To the south, the dome of Les Invalides, lined up with the bridge."}],
+  x:{es:"El arco es muy bajo a propósito: se diseñó para no tapar la vista entre los Campos Elíseos y los Inválidos.",
+     en:"The arch is very low on purpose: it was designed not to block the view between the Champs-Élysées and Les Invalides."},
+  w:{es:"Cruzas la gran explanada verde, hacia las estatuas doradas del puente.",en:"You are crossing the great green esplanade, toward the golden statues on the bridge."},
+  f:["Pont Alexandre III depuis pont de la Concorde Paris.jpg","Pont Alexandre III, Paris 8th 025.JPG","Pont Alexandre III seen from the Pont des Invalides 001.jpg"],
+  s:"Wikipedia"},
+ {g:"⛸️",v:"ml",r:60,lat:48.8662,lng:2.3137,
+  n:{es:"Grand Palais y Petit Palais",en:"Grand Palais and Petit Palais"},
+  h:{es:["1900 · techo de vidrio","Pista de hielo en invierno","Petit Palais: entrada gratis"],en:["1900 · glass roof","Ice rink in winter","Petit Palais: free entry"]},
+  t:{es:"Los dos palacios se hicieron para la Exposición Universal de 1900. El Grand Palais, con su enorme techo de vidrio, recibe exposiciones y, en invierno, una gran pista de hielo. El Petit Palais es el museo de bellas artes de la ciudad.",
+     en:"Both palaces were built for the 1900 World's Fair. The Grand Palais, with its huge glass roof, hosts exhibitions and, in winter, a giant ice rink. The Petit Palais is the city's fine arts museum."},
+  o:{es:"En las esquinas del Grand Palais, carros de bronce tirados por caballos parecen saltar del techo. Enfrente, la reja dorada del Petit Palais.",
+     en:"At the corners of the Grand Palais, bronze horse-drawn chariots seem to leap off the roof. Across the street is the golden gate of the Petit Palais."},
+  l:{es:"La colección permanente del Petit Palais es gratuita y tiene un café con jardín interior que casi nadie conoce. Cierra los lunes y el primero de enero.",
+     en:"The Petit Palais's permanent collection is free, and it has a café with an inner garden that few people know. It is closed on Mondays and on January first."},
+  k:[{at:[48.8661,2.3125],es:"El Grand Palais y su techo de vidrio.",en:"The Grand Palais and its glass roof."},
+     {at:[48.8660,2.3145],es:"El Petit Palais, con su puerta dorada.",en:"The Petit Palais, with its golden gate."}],
+  x:{es:"En el frontón del Grand Palais se lee que la República dedica este monumento a la gloria del arte francés.",
+     en:"The pediment of the Grand Palais says that the Republic dedicates this monument to the glory of French art."},
+  w:{es:"Unos pasos más y estás entre los dos palacios, en la avenida Winston Churchill.",en:"A few more steps and you are between the two palaces, on Avenue Winston Churchill."},
+  f:["France-000296 - Paris' Grand Palais (14525102530).jpg","Petit-Palais-Paris-02-2018.jpg","France Paris Petit Palais renove Entree 02.jpg"],
+  s:"Wikipedia; Petit Palais – Paris Musées"},
+ {g:"🗿",v:"ml",r:85,lat:48.8655,lng:2.3212,
+  n:{es:"Plaza de la Concordia",en:"Place de la Concorde"},
+  h:{es:["La plaza más grande de París","La guillotina de la Revolución","Obelisco de Luxor, 1836"],en:["The largest square in Paris","The Revolution's guillotine","Luxor Obelisk, 1836"]},
+  t:{es:"Es la plaza más grande de París. En la Revolución estuvo aquí la guillotina: murieron Luis Dieciséis, María Antonieta y Robespierre. Después la llamaron Concordia, como gesto de reconciliación.",
+     en:"This is the largest square in Paris. During the Revolution the guillotine stood here: Louis the Sixteenth, Marie Antoinette and Robespierre died on it. Afterward it was named Concorde, as a gesture of reconciliation."},
+  o:{es:"El obelisco es el monumento más antiguo de la ciudad: tiene unos tres mil trescientos años, mide veintitrés metros y pesa más de doscientas toneladas. En la base, unos dibujos dorados explican cómo lo levantaron.",
+     en:"The obelisk is the oldest monument in the city: about three thousand three hundred years old, twenty-three meters tall and over two hundred tons. On the base, golden drawings explain how it was raised."},
+  l:{es:"Egipto regaló el obelisco y Francia respondió con un reloj para la ciudadela de El Cairo. Llegó descompuesto, y no funcionó hasta que lo restauraron en 2021.",
+     en:"Egypt gave the obelisk, and France answered with a clock for the Cairo citadel. It arrived broken and did not work until it was restored in 2021."},
+  k:[{d:"al centro",es:"El obelisco y su punta dorada, de 1998.",en:"The obelisk and its golden tip, from 1998."},
+     {at:[48.8737,2.2950],es:"Los Campos Elíseos, de subida hasta el Arco del Triunfo.",en:"The Champs-Élysées, rising to the Arc de Triomphe."},
+     {at:[48.8639,2.3240],es:"Del otro lado, la reja de las Tullerías.",en:"On the other side, the gates of the Tuileries."}],
+  x:{es:"El virrey de Egipto regaló en realidad dos obeliscos. Mover el primero tomó años y un barco construido a propósito, así que el otro se quedó en Luxor.",
+     en:"The viceroy of Egypt actually gave two obelisks. Moving the first took years and a purpose-built ship, so the other one stayed in Luxor."},
+  w:{es:"Bajas por los jardines de los Campos Elíseos. En temporada, aquí están las casetas del mercado navideño.",en:"You are walking down through the Champs-Élysées gardens. In season, this is where the Christmas market stalls are."},
+  f:["Place de la Concorde from the Eiffel Tower, Paris April 2011.jpg","Place-de-la-concorde.jpg"],
+  s:"Wikipedia; Ministerio de Cultura de Francia (DRAC); Paris ZigZag"}
+]},
+par5:{name:"París 5 · Montmartre",city:"par",lang:"es-MX",pois:[
+ {g:"💃",v:"cml",r:45,lat:48.8840,lng:2.3324,
+  n:{es:"Moulin Rouge",en:"Moulin Rouge"},
+  h:{es:["1889 · cuna del cancán","Toulouse-Lautrec","Las aspas cayeron en 2024"],en:["1889 · birthplace of the can-can","Toulouse-Lautrec","The blades fell in 2024"]},
+  t:{es:"El cabaret más famoso del mundo abrió en 1889, el mismo año que la Torre Eiffel. Aquí nació el cancán moderno. El pintor Toulouse-Lautrec era cliente fijo, y sus carteles lo hicieron famoso.",
+     en:"The world's most famous cabaret opened in 1889, the same year as the Eiffel Tower. The modern can-can was born here. The painter Toulouse-Lautrec was a regular, and his posters made it famous."},
+  o:{es:"El molino rojo nunca molió nada: se construyó como adorno. Las luces lucen mejor al anochecer.",
+     en:"The red windmill never ground anything: it was built as decoration. The lights look best at dusk."},
+  l:{es:"En abril de 2024 las aspas se cayeron de madrugada, sin heridos. Los vecinos lo sintieron como una pérdida, y en julio ya estaban de vuelta.",
+     en:"In April 2024 the blades fell off in the middle of the night, with no injuries. Neighbors felt it as a loss, and by July they were back."},
+  k:[{at:[48.8842,2.3322],es:"El molino rojo sobre la entrada.",en:"The red windmill above the entrance."},
+     {at:[48.8852,2.3345],es:"Colina arriba, la calle Lepic, con sus fruterías y el café de Amélie.",en:"Uphill, Rue Lepic, with its fruit shops and the café from Amélie."}],
+  x:{es:"El local original se quemó en 1915 y reabrió en 1925. Subiendo por la calle Lepic, en el número quince, está el Café des Deux Moulins, donde trabajaba Amélie en la película.",
+     en:"The original venue burned in 1915 and reopened in 1925. Up Rue Lepic, at number fifteen, is the Café des Deux Moulins, where Amélie worked in the film."},
+  w:{es:"Empiezas al pie de la colina de los artistas.",en:"You start at the foot of the artists' hill."},
+  f:["Moulin rouge.jpg","Moulin Rouge, 17 April 2011.jpg"],
+  s:"Wikipedia"},
+ {g:"❤️",v:"cml",lat:48.8844,lng:2.3385,
+  n:{es:"Place des Abbesses y Muro de los te amo",en:"Place des Abbesses and the Wall of Love"},
+  h:{es:["«Te amo» en 250 idiomas","Entrada de metro de Guimard","Mercado navideño"],en:["“I love you” in 250 languages","Guimard metro entrance","Christmas market"]},
+  t:{es:"En el jardín de la plaza hay un muro de seiscientos doce azulejos azules que dice te amo trescientas once veces, en doscientos cincuenta idiomas. Se inauguró en el año 2000 y se visita gratis.",
+     en:"In the square's garden, a wall of six hundred and twelve blue tiles says I love you three hundred and eleven times, in two hundred and fifty languages. It was unveiled in 2000 and is free to visit."},
+  o:{es:"Busca el español. Las manchas rojas son los pedazos de un corazón roto. Luego mira la entrada del metro: es art nouveau, con techo de vidrio, obra de Hector Guimard.",
+     en:"Look for your own language. The red splashes are the pieces of a broken heart. Then look at the metro entrance: it is Art Nouveau, with a glass roof, by Hector Guimard."},
+  l:{es:"Abbesses es una de las estaciones más profundas de París. Los locales esperan el elevador; si bajas por la escalera de caracol, verás murales de Montmartre en las paredes.",
+     en:"Abbesses is one of the deepest stations in Paris. Locals wait for the elevator; if you take the spiral stairs, you will see murals of Montmartre on the walls."},
+  k:[{at:[48.8846,2.3384],es:"El jardín Jehan-Rictus, con el muro al fondo.",en:"The Jehan-Rictus garden, with the wall at the back."},
+     {at:[48.8843,2.3387],es:"La entrada del metro con techo de vidrio.",en:"The glass-roofed metro entrance."},
+     {at:[48.8840,2.3379],es:"Enfrente, la iglesia de ladrillo de Saint-Jean de Montmartre.",en:"Across the way, the brick church of Saint-Jean de Montmartre."}],
+  x:{es:"El nombre recuerda a las abadesas del convento que dominó la colina durante siglos. Este es el Montmartre donde la gente vive y hace el mandado.",
+     en:"The name recalls the abbesses of the convent that ruled the hill for centuries. This is the Montmartre where people live and do their shopping."},
+  w:{es:"Subes por calles de barrio, con queserías y panaderías. La colina empieza aquí.",en:"You are climbing neighborhood streets, with cheese shops and bakeries. The hill starts here."},
+  f:["Place des Abbesses 1, Paris 24 August 2013.jpg","Edicule Abbesses 1.jpg"],
+  s:"Wikipedia"},
+ {g:"🎨",v:"ml",lat:48.8860,lng:2.3379,
+  n:{es:"Bateau-Lavoir",en:"Bateau-Lavoir"},
+  h:{es:["El taller de Picasso","Las señoritas de Avignon, 1907","Quemado en 1970"],en:["Picasso's studio","Les Demoiselles d'Avignon, 1907","Burned in 1970"]},
+  t:{es:"En este edificio, casi sin calefacción ni agua, vivieron Picasso, Modigliani y Max Jacob. Aquí pintó Picasso Las señoritas de Avignon, en 1907, el cuadro que abrió la puerta al cubismo.",
+     en:"In this building, almost without heating or water, lived Picasso, Modigliani and Max Jacob. Here Picasso painted Les Demoiselles d'Avignon in 1907, the painting that opened the door to Cubism."},
+  o:{es:"Lo que ves es una reconstrucción: un incendio lo destruyó en 1970 y solo quedó la fachada. En el aparador hay fotos y documentos de la época.",
+     en:"What you see is a reconstruction: a fire destroyed it in 1970 and only the façade survived. The window display has photos and documents from the time."},
+  l:{es:"La placita Émile-Goudeau es uno de los rincones más tranquilos de la colina. Tiene una fuente Wallace verde: el agua es potable, rellena tu botella.",
+     en:"Little Place Émile-Goudeau is one of the quietest corners of the hill. It has a green Wallace fountain: the water is safe to drink, so refill your bottle."},
+  k:[{d:"de frente",es:"El aparador con la historia del taller.",en:"The window display with the studio's history."},
+     {d:"al centro",es:"La fuente Wallace, bajo los árboles.",en:"The Wallace fountain, under the trees."}],
+  x:{es:"El nombre significa barco lavadero. Dicen que se lo puso Max Jacob, porque la casa crujía con el viento como las barcas donde se lavaba ropa en el Sena.",
+     en:"The name means laundry boat. They say Max Jacob came up with it, because the house creaked in the wind like the laundry barges on the Seine."},
+  w:{es:"Subes la calle Ravignan. Esta cuesta la caminaban todos los días pintores sin dinero.",en:"You are climbing Rue Ravignan. Penniless painters walked this slope every day."},
+  f:["Bateau-Lavoir face avant.jpg","Le Bateau-Lavoir, circa 1910.jpg"],
+  s:"Wikipedia"},
+ {g:"🌬️",v:"l",lat:48.8874,lng:2.3371,
+  n:{es:"Moulin de la Galette",en:"Moulin de la Galette"},
+  h:{es:["Molino de 1622","El cuadro de Renoir","El hombre que atraviesa muros"],en:["Windmill from 1622","Renoir's painting","The man who walks through walls"]},
+  t:{es:"En Montmartre hubo más de una docena de molinos; quedan dos. Este es de 1622. La familia Debray vendía aquí pan de centeno, la galette, y luego abrió un salón de baile que Renoir pintó en 1876.",
+     en:"Montmartre once had more than a dozen windmills; two remain. This one dates from 1622. The Debray family sold rye bread here, the galette, and later opened a dance hall that Renoir painted in 1876."},
+  o:{es:"El molino que está sobre el restaurante de la esquina es el Radet. El otro, el Blute-Fin, se asoma entre los árboles, en terreno privado.",
+     en:"The windmill above the corner restaurant is the Radet. The other one, the Blute-Fin, peeks out from the trees on private land."},
+  l:{es:"A unos pasos, en la plaza Marcel-Aymé, un hombre de bronce sale de la pared. Es el protagonista de un cuento de Aymé, El pasamuros. Tiene la mano brillante de tanto saludo.",
+     en:"A few steps away, on Place Marcel-Aymé, a bronze man steps out of a wall. He is the hero of an Aymé story, The Man Who Walked Through Walls. His hand is shiny from so many handshakes."},
+  k:[{d:"arriba",es:"El molino Radet, sobre el restaurante.",en:"The Radet windmill, above the restaurant."},
+     {at:[48.8877,2.3376],es:"Hacia la plaza Marcel-Aymé, el hombre que atraviesa el muro.",en:"Toward Place Marcel-Aymé, the man walking through the wall."}],
+  x:{es:"El cuadro de Renoir está en el Museo de Orsay. Van Gogh, que vivía en la calle Lepic, también pintó el molino.",
+     en:"Renoir's painting is in the Musée d'Orsay. Van Gogh, who lived on Rue Lepic, painted the windmill too."},
+  w:{es:"Sigues subiendo. Montmartre fue un pueblo aparte, con viñas y molinos, hasta 1860.",en:"You keep climbing. Montmartre was a separate village, with vineyards and windmills, until 1860."},
+  f:["Paris 18e Moulin Radet 220.jpg","Moulin de la Galette foto.jpg"],
+  s:"Wikipedia"},
+ {g:"🎤",v:"ml",lat:48.8885,lng:2.3382,
+  n:{es:"Place Dalida",en:"Place Dalida"},
+  h:{es:["La cantante que vivió en la colina","La calle más bonita","Vista al Sacré-Cœur"],en:["The singer who lived on the hill","The prettiest street","View of the Sacré-Cœur"]},
+  t:{es:"El busto recuerda a Dalida, la cantante nacida en Egipto que grabó en muchos idiomas, español incluido. Vivió en Montmartre hasta su muerte, en 1987, muy cerca de aquí.",
+     en:"The bust honors Dalida, the Egyptian-born singer who recorded in many languages. She lived in Montmartre until her death in 1987, very close to here."},
+  o:{es:"Desde el busto arranca la calle de l'Abreuvoir, empedrada y curva, con el Sacré-Cœur al fondo. Muchos dicen que es la calle más bonita de París.",
+     en:"From the bust runs Rue de l'Abreuvoir, cobbled and curving, with the Sacré-Cœur in the background. Many say it is the prettiest street in Paris."},
+  l:{es:"Verás el pecho del busto muy pulido: la gente lo toca para la buena suerte. Al final de la calle está La Maison Rose, el restaurante rosa que pintó Utrillo.",
+     en:"You will notice the bust is polished in one spot: people touch it for luck. At the end of the street is La Maison Rose, the pink restaurant that Utrillo painted."},
+  k:[{at:[48.8879,2.3392],es:"La calle de l'Abreuvoir, con el Sacré-Cœur al fondo.",en:"Rue de l'Abreuvoir, with the Sacré-Cœur in the background."},
+     {d:"de frente",es:"El busto de Dalida.",en:"The bust of Dalida."}],
+  x:{es:"El nombre de la calle significa abrevadero: por aquí bajaban los caballos y el ganado a beber cuando Montmartre era un pueblo.",
+     en:"The street's name means watering trough: horses and cattle came down here to drink when Montmartre was a village."},
+  w:{es:"Bajas un poco por la cara norte de la colina, la menos turística.",en:"You go down a little on the north side of the hill, the less touristy one."},
+  f:["Place Dalida, Paris 12 September 2006.jpg"],
+  s:"Wikipedia"},
+ {g:"🍇",v:"ml",lat:48.8885,lng:2.3399,
+  n:{es:"Viña de Montmartre y Lapin Agile",en:"Montmartre Vineyard and Lapin Agile"},
+  h:{es:["Viña plantada en 1933","Fiesta de la vendimia en octubre","El cabaret de Picasso"],en:["Vineyard planted in 1933","Harvest festival in October","Picasso's cabaret"]},
+  t:{es:"Sí, hay un viñedo dentro de París. Los vecinos lo plantaron en 1933 para impedir que construyeran en el terreno. Tiene más de mil setecientas cepas, y el vino se vende con fines sociales.",
+     en:"Yes, there is a vineyard inside Paris. Neighbors planted it in 1933 to stop the land from being built on. It has more than one thousand seven hundred vines, and the wine is sold for charity."},
+  o:{es:"Enfrente, la casita rosa de contraventanas verdes es el Lapin Agile, el cabaret donde se reunían Picasso, Modigliani y Apollinaire.",
+     en:"Across the street, the little pink house with green shutters is the Lapin Agile, the cabaret where Picasso, Modigliani and Apollinaire gathered."},
+  l:{es:"La viña mira al norte, al revés de lo que conviene a las uvas, y en Montmartre se bromea sobre la calidad del vino. La vendimia se festeja en octubre con desfile y todo.",
+     en:"The vineyard faces north, the opposite of what grapes like, and Montmartre jokes about the quality of its wine. The harvest is celebrated in October, parade included."},
+  k:[{at:[48.8881,2.3400],es:"Las hileras de la viña, en la ladera.",en:"The rows of vines on the slope."},
+     {at:[48.8888,2.3400],es:"El Lapin Agile, en la esquina.",en:"The Lapin Agile, on the corner."}],
+  x:{es:"El nombre es un juego de palabras: André Gill pintó el letrero con un conejo que salta de una olla. El conejo de Gill, lapin à Gill, terminó en lapin agile, conejo ágil.",
+     en:"The name is a pun: André Gill painted the sign with a rabbit leaping out of a pot. Gill's rabbit, lapin à Gill, became lapin agile, the nimble rabbit."},
+  w:{es:"Bajas por la calle des Saules. A tu derecha, detrás de la barda, empieza la viña.",en:"You are going down Rue des Saules. On your right, behind the fence, the vineyard begins."},
+  f:["Vigne de Montmartre, Paris 9 September 2013.jpg","Au Lapin Agile, Paris 20 May 2014.jpg"],
+  s:"Ville de Paris; Sortir à Paris; Wikipedia"},
+ {g:"🖌️",v:"cml",r:40,lat:48.8865,lng:2.3408,
+  n:{es:"Place du Tertre",en:"Place du Tertre"},
+  h:{es:["La plaza de los pintores","124 lugares de un metro cuadrado","La leyenda del «bistró»"],en:["The painters' square","124 one-square-meter pitches","The “bistro” legend"]},
+  t:{es:"Era la plaza del pueblo de Montmartre. Hoy es de los retratistas: la ciudad asigna ciento veinticuatro lugares, de cerca de un metro cuadrado, que comparten por turnos dos artistas.",
+     en:"This was the village square of Montmartre. Today it belongs to the portrait artists: the city assigns one hundred and twenty-four spots of about one square meter, each shared in turns by two artists."},
+  o:{es:"Los pintores con lugar fijo tienen caballete y permiso. Pregunta el precio antes de sentarte.",
+     en:"Painters with an assigned spot have an easel and a permit. Ask the price before you sit down."},
+  l:{es:"Los que se te acercan con una libreta en la calle no tienen lugar asignado: si no quieres retrato, sigue caminando. Para comer, los locales bajan hacia Abbesses; aquí pagas la plaza.",
+     en:"The ones who approach you in the street with a sketchpad do not have an assigned spot: if you do not want a portrait, keep walking. To eat, locals head down toward Abbesses; here you pay for the square."},
+  k:[{d:"al centro",es:"Los caballetes de los retratistas.",en:"The portrait artists' easels."},
+     {at:[48.8866,2.3420],es:"Hacia el Sacré-Cœur, Saint-Pierre, una de las iglesias más antiguas de París.",en:"Toward the Sacré-Cœur, Saint-Pierre, one of the oldest churches in Paris."}],
+  x:{es:"En el restaurante La Mère Catherine cuentan que la palabra bistró nació aquí en 1814: los soldados rusos gritaban bistro, rápido, para que les sirvieran. Es una gran leyenda, aunque los lingüistas la ponen en duda.",
+     en:"At the restaurant La Mère Catherine they say the word bistro was born here in 1814: Russian soldiers shouted bistro, quickly, to be served. It is a great legend, though linguists doubt it."},
+  w:{es:"Subes de nuevo hacia la cima. Los últimos metros son los más empinados.",en:"You climb back up toward the top. The last few meters are the steepest."},
+  f:["Place du Tertre (47547426482).jpg","Restaurants, Place du Tertre, Paris 30 September 2019.jpg","Paris Montmartre Place du Tertre dsc07247.jpg"],
+  s:"Ville de Paris; Routard; Lonely Planet"},
+ {g:"🕍",v:"cml",r:50,lat:48.8862,lng:2.3430,
+  n:{es:"Basílica del Sacré-Cœur",en:"Sacré-Cœur Basilica"},
+  h:{es:["1875 – 1914","La piedra que se lava con lluvia","Campana de 19 toneladas"],en:["1875 – 1914","Stone that washes itself in the rain","A 19-ton bell"]},
+  t:{es:"Se empezó en 1875, después de la guerra perdida contra Prusia, y se terminó en 1914. Está en lo alto de la colina y desde sus escalones se ve casi todo París. La entrada es gratuita.",
+     en:"It was begun in 1875, after the lost war against Prussia, and finished in 1914. It stands at the top of the hill, and almost all of Paris is visible from its steps. Entry is free."},
+  o:{es:"Se mantiene blanca por su piedra, de Château-Landon: con la lluvia suelta una sustancia que la limpia. Dentro, el mosaico del techo mide cuatrocientos setenta y cinco metros cuadrados.",
+     en:"It stays white because of its stone, from Château-Landon: rain makes it release a substance that cleans it. Inside, the ceiling mosaic covers four hundred and seventy-five square meters."},
+  l:{es:"En la escalinata, si alguien intenta amarrarte una pulsera en la muñeca, guarda las manos y sigue: después te la cobran. El funicular se paga con un boleto normal de metro.",
+     en:"On the steps, if someone tries to tie a bracelet on your wrist, keep your hands in your pockets and walk on: they will charge you for it. The funicular takes a regular metro ticket."},
+  k:[{at:[48.8530,2.3499],es:"Todo París hacia el sur: Notre-Dame y, más cerca, los tubos del Pompidou.",en:"All of Paris to the south: Notre-Dame and, closer, the pipes of the Pompidou."},
+     {at:[48.8869,2.3430],es:"La fachada blanca y sus cúpulas.",en:"The white façade and its domes."},
+     {d:"dentro",es:"Arriba del altar, el gran mosaico de Cristo.",en:"Above the altar, the great mosaic of Christ."}],
+  x:{es:"La campana, la Savoyarde, pesa unas diecinueve toneladas y es la más grande de Francia. Desde 1885 siempre hay alguien rezando adentro, de día y de noche.",
+     en:"The bell, the Savoyarde, weighs about nineteen tons and is the largest in France. Since 1885 there has always been someone praying inside, day and night."},
+  w:{es:"Es el último tramo. Rodeas la iglesia de Saint-Pierre y, de pronto, se abre la ciudad entera.",en:"This is the last stretch. You go around the church of Saint-Pierre and suddenly the whole city opens up."},
+  f:["Sacré Coeur Façade 1.jpg","Basilique du Sacré-Cœur de Montmartre, Paris 18e 140223 2.jpg","Le sacre coeur.jpg"],
+  s:"Ville de Paris; Wikipedia"}
+]}
+});
+TOURS.gdl.city="gdl";TOURS.prg.city="prg";TOURS.prg.name="Praga · Ciudad Vieja";
+const CITIES={gdl:"Guadalajara",par:"París",prg:"Praga"};
+for(const k in TOURS)TOURS[k].pois.forEach(p=>{Object.assign(p,EXTRA[p.n.es]||{});p.f=p.f||(FOTOS[p.n.es]||[]).concat(FOTOS2[p.n.es]||[]);if(O2[p.n.es])p.o=O2[p.n.es]});
 
 /* ============ «＋ ADEMÁS»: comida, actividades, puntos instagrameables, transporte ============
    s:true = espacio patrocinado (puede ir primero, siempre con etiqueta). demo:true = espacio de demostración, no es un negocio real.
@@ -591,6 +1283,115 @@ prg:[
  {cat:"transporte",n:"Metro Staroměstská · Línea A",lat:50.0884,lng:14.4170,es:"La más cercana al puente de Carlos y a la plaza.",en:"Closest to Charles Bridge and the square."},
  {cat:"transporte",n:"Metro Můstek · Líneas A y B",lat:50.0838,lng:14.4237,es:"Entre la Ciudad Vieja y la plaza de Wenceslao.",en:"Between the Old Town and Wenceslas Square."},
  {cat:"transporte",s:true,demo:true,n:"Tu servicio aquí",lat:50.0860,lng:14.4170,es:"Espacio patrocinado de demostración para taxis, bicis o cambio de divisas.",en:"Demo sponsored slot for taxis, bikes or currency exchange."}]
+};
+
+/* ============ PARÍS en «＋ Además» ============ */
+PLACES.par=[
+ {cat:"comida",n:"L'As du Fallafel",lat:48.8574,lng:2.3591,es:"El falafel más famoso de París, para comer de pie en la calle. Cierra por el sabbat: del viernes por la tarde al sábado por la noche.",en:"The most famous falafel in Paris, eaten standing in the street. Closed for the Sabbath, Friday afternoon to Saturday night."},
+ {cat:"comida",n:"Berthillon",lat:48.8517,lng:2.3567,es:"Helado artesanal de la isla de San Luis. Si está cerrado, varios cafés de la isla venden el mismo.",en:"Artisan ice cream on the Île Saint-Louis. If it is closed, several cafés on the island sell it."},
+ {cat:"comida",n:"Café de Flore",lat:48.8541,lng:2.3326,es:"El café de Sartre y Simone de Beauvoir. Caro: pagas la historia y la terraza.",en:"The café of Sartre and Simone de Beauvoir. Pricey: you pay for the history and the terrace."},
+ {cat:"comida",n:"Angelina · Rivoli",lat:48.8651,lng:2.3285,es:"Salón de té histórico frente a las Tullerías. Lo suyo es el chocolate caliente espeso, ideal en invierno.",en:"Historic tearoom facing the Tuileries. Known for its thick hot chocolate, ideal in winter."},
+ {cat:"comida",n:"Bouillon Chartier",lat:48.8719,lng:2.3431,es:"Comedor popular de 1896 cerca de Grands Boulevards: cocina francesa a precio accesible y meseros que apuntan la cuenta en el mantel de papel.",en:"Popular dining hall from 1896 near Grands Boulevards: French cooking at fair prices, with waiters who write the bill on the paper tablecloth."},
+ {cat:"comida",s:true,demo:true,n:"Tu restaurante aquí",lat:48.8560,lng:2.3400,es:"Espacio patrocinado de demostración. Un restaurante puede aparecer primero, con menú, promoción y reserva.",en:"Demo sponsored slot. A restaurant can appear first, with menu, promotion and booking."},
+ {cat:"actividad",n:"Casa de Víctor Hugo",lat:48.8548,lng:2.3661,es:"En la Place des Vosges. La visita a su departamento es gratuita.",en:"On Place des Vosges. Visiting his apartment is free."},
+ {cat:"actividad",n:"Petit Palais",lat:48.8660,lng:2.3145,es:"Colección permanente gratuita y café con jardín interior. Cierra los lunes y el 1 de enero.",en:"Free permanent collection and a café with an inner garden. Closed on Mondays and January 1."},
+ {cat:"actividad",n:"Museo de la Orangerie",lat:48.8638,lng:2.3226,es:"Los Nenúfares de Monet, en dos salas ovaladas. Cierra los martes; el 1 de enero de 2027 está anunciado como abierto.",en:"Monet's Water Lilies, in two oval rooms. Closed on Tuesdays; listed as open on January 1, 2027."},
+ {cat:"actividad",n:"Barcos del Pont Neuf",lat:48.8574,lng:2.3407,es:"Paseos por el Sena desde la punta de la isla de la Cité, bajo el puente.",en:"Seine cruises from the tip of the Île de la Cité, below the bridge."},
+ {cat:"actividad",n:"Museo de Montmartre",lat:48.8877,lng:2.3406,es:"Junto a la viña, en la casa donde Renoir tuvo su taller, con jardines y vista a las cepas.",en:"Next to the vineyard, in the house where Renoir had a studio, with gardens overlooking the vines."},
+ {cat:"actividad",s:true,demo:true,n:"Tu tour o espectáculo aquí",lat:48.8700,lng:2.3150,es:"Espacio patrocinado de demostración para cruceros, espectáculos o museos.",en:"Demo sponsored slot for cruises, shows or museums."},
+ {cat:"insta",n:"Pont de Bir-Hakeim",lat:48.8556,lng:2.2876,es:"Columnas de hierro en perspectiva y la Torre Eiffel a un lado. Es el puente de la película El origen (Inception).",en:"Iron columns in perspective with the Eiffel Tower to one side. It is the bridge from the film Inception."},
+ {cat:"insta",n:"Rue de l'Abreuvoir y La Maison Rose",lat:48.8879,lng:2.3392,es:"Calle empedrada, casa rosa y el Sacré-Cœur al fondo. Mejor temprano.",en:"Cobbled street, pink house and the Sacré-Cœur behind. Best early in the day."},
+ {cat:"insta",n:"Columnas de Buren",lat:48.8637,lng:2.3370,es:"Súbete a una columna baja: la foto a rayas del Palais-Royal.",en:"Stand on a short column: the striped photo at the Palais-Royal."},
+ {cat:"insta",n:"Terraza de Galerías Lafayette",lat:48.8737,lng:2.3322,es:"Azotea gratuita con la Ópera enfrente y la Torre Eiffel al fondo.",en:"Free rooftop with the Opera in front and the Eiffel Tower beyond."},
+ {cat:"insta",n:"Square du Vert-Galant",lat:48.8575,lng:2.3400,es:"Atardecer a ras del Sena, en la punta de la isla.",en:"Sunset at water level, on the tip of the island."},
+ {cat:"transporte",n:"Metro Cité · Línea 4",lat:48.8550,lng:2.3473,es:"Para Sainte-Chapelle y Notre-Dame.",en:"For the Sainte-Chapelle and Notre-Dame."},
+ {cat:"transporte",n:"Metro Saint-Paul · Línea 1",lat:48.8553,lng:2.3611,es:"La puerta del Marais.",en:"The gateway to the Marais."},
+ {cat:"transporte",n:"Metro Palais Royal–Louvre · Líneas 1 y 7",lat:48.8625,lng:2.3363,es:"Para el Louvre y el Palais-Royal.",en:"For the Louvre and the Palais-Royal."},
+ {cat:"transporte",n:"Metro Trocadéro · Líneas 6 y 9",lat:48.8632,lng:2.2870,es:"Sales directo a la vista de la Torre Eiffel.",en:"You come out right at the Eiffel Tower view."},
+ {cat:"transporte",n:"Metro Abbesses · Línea 12",lat:48.8843,lng:2.3387,es:"El corazón de Montmartre. Usa el elevador: es muy profunda.",en:"The heart of Montmartre. Take the elevator: it is very deep."},
+ {cat:"transporte",n:"Funicular de Montmartre",lat:48.8848,lng:2.3427,es:"Evita la escalinata al Sacré-Cœur; se paga con boleto de metro.",en:"Skips the stairs to the Sacré-Cœur; takes a metro ticket."},
+ {cat:"transporte",s:true,demo:true,n:"Tu servicio aquí",lat:48.8600,lng:2.3300,es:"Espacio patrocinado de demostración para traslados, bicis o compras.",en:"Demo sponsored slot for transfers, bikes or shopping."}];
+
+/* ============ «🎄 TEMPORADA»: mercados navideños, pistas, luces, avisos y sabores ============
+   desde/hasta: fechas de la edición 2026-2027 · h: horario normal · hd: por día de la semana (0=dom) · x: fechas especiales (null = cerrado)
+   La app usa la fecha y hora de cada ciudad: lo que termina deja de salir en el mapa solo. Revisado: 28-dic-2026. */
+const TZ={gdl:"America/Mexico_City",prg:"Europe/Prague",par:"Europe/Paris"};
+const SCAT={mercado:{ic:"🎄",es:"Mercado navideño",en:"Christmas market"},hielo:{ic:"⛸️",es:"Pista de hielo",en:"Ice rink"},luces:{ic:"✨",es:"Luces y aparadores",en:"Lights and windows"},fiesta:{ic:"🎆",es:"Año Nuevo",en:"New Year"},aviso:{ic:"📌",es:"Aviso útil",en:"Good to know"},sabor:{ic:"🍷",es:"Sabor de temporada",en:"Seasonal flavor"}};
+const V="11:00-20:00";
+const SEASON={
+par:[
+ {c:"fiesta",n:"Noche del 31 en los Campos Elíseos",ne:"New Year's Eve on the Champs-Élysées",lat:48.8722,lng:2.2992,desde:"2026-12-31",hasta:"2026-12-31",pre:4,h:"19:00-24:00",
+  es:"Gratis y sin reserva. Acceso desde las 19:00 con revisión de seguridad, proyección sobre el Arco del Triunfo a las 23:50 y fuegos artificiales a medianoche. Las estaciones de metro cercanas empiezan a cerrar desde las 14:00.",
+  en:"Free, no booking. Access from 7 pm with security checks, projection on the Arc de Triomphe at 11:50 pm and fireworks at midnight. Nearby metro stations start closing from 2 pm.",s:"Ville de Paris; Le Tourisme à Paris"},
+ {c:"aviso",n:"Transporte gratis en Año Nuevo",ne:"Free transport for New Year",desde:"2026-12-31",hasta:"2027-01-01",pre:4,
+  es:"Metro, RER y autobuses gratis del 31 de diciembre a las 17:00 al 1 de enero a las 12:00, menos los viajes a los aeropuertos. Las líneas 1, 2, 4, 6, 9 y 14 circulan toda la noche.",
+  en:"Metro, RER and buses are free from 5 pm on December 31 to noon on January 1, except airport trips. Lines 1, 2, 4, 6, 9 and 14 run all night.",s:"Île-de-France Mobilités, vía Paris Secret y Le Tourisme à Paris"},
+ {c:"aviso",n:"Qué abre y qué cierra el 31 y el 1",ne:"What's open on the 31st and the 1st",desde:"2026-12-31",hasta:"2027-01-01",pre:4,
+  es:"El 31, la Torre Eiffel cierra a las 21:00. El 1 de enero abren la Torre Eiffel, Orsay, la Orangerie y el Grand Palais. Cierran el Louvre, la Sainte-Chapelle, el Panteón, Carnavalet, el Petit Palais, los Inválidos, Versalles y casi todos los grandes almacenes.",
+  en:"On the 31st, the Eiffel Tower closes at 9 pm. On January 1, the Eiffel Tower, Orsay, the Orangerie and the Grand Palais are open. The Louvre, Sainte-Chapelle, Panthéon, Carnavalet, Petit Palais, Invalides, Versailles and almost all department stores are closed.",s:"Still in Paris; Evengestion; City-Paris"},
+ {c:"mercado",n:"Magia de Navidad · Tullerías",ne:"La Magie de Noël · Tuileries",lat:48.8646,lng:2.3262,desde:"2026-11-14",hasta:"2027-01-03",h:"11:00-23:45",x:{"2026-12-31":"11:00-19:30"},
+  es:"El más familiar: unas noventa y cinco casetas, juegos mecánicos, rueda de la fortuna y pista de hielo. La entrada es libre; juegos y pista se pagan.",
+  en:"The most family-friendly: about ninety-five stalls, rides, a Ferris wheel and an ice rink. Free entry; rides and rink cost extra.",s:"expo.paris; Que faire à Paris"},
+ {c:"mercado",n:"Mercado de los Campos Elíseos",ne:"Champs-Élysées market",lat:48.8677,lng:2.3165,desde:"2026-11-22",hasta:"2027-01-04",h:"10:00-22:00",hd:{5:"10:00-23:00",6:"10:00-23:00",0:"10:00-23:00"},x:{"2026-12-31":null},
+  es:"Volvió este año después de diez de ausencia, con unas doscientas casetas y pista de hielo. Ojo: el 31 de diciembre está cerrado.",
+  en:"Back this year after a ten-year absence, with about two hundred stalls and an ice rink. Note: closed on December 31.",s:"Still in Paris; expo.paris"},
+ {c:"mercado",n:"Villa navideña del Ayuntamiento",ne:"City Hall Christmas village",lat:48.8569,lng:2.3508,desde:"2026-12-04",hasta:"2027-01-03",h:"11:00-21:00",x:{"2026-12-31":"11:00-19:00"},
+  es:"Chico y local: casetas de artesanos de París, carrusel, árbol y copos de nieve proyectados en la fachada desde las 18:00.",
+  en:"Small and local: stalls by Paris makers, a carousel, a tree and snowflakes projected on the façade from 6 pm.",s:"expo.paris"},
+ {c:"mercado",n:"Mercado de Saint-Germain-des-Prés",ne:"Saint-Germain-des-Prés market",lat:48.8536,lng:2.3349,desde:"2026-11-27",hasta:"2027-01-03",h:V,
+  es:"Entre veinte y treinta casetas de artesanía al pie de la iglesia. Algunas guías dicen que sigue hasta el 6 de enero.",
+  en:"Twenty to thirty craft stalls at the foot of the church. Some guides say it runs until January 6.",s:"expo.paris; L'Officiel des spectacles"},
+ {c:"mercado",n:"Mercado de Saint-Michel",ne:"Saint-Michel market",lat:48.8533,lng:2.3440,desde:"2026-12-04",hasta:"2027-01-04",h:V,x:{"2026-12-31":"10:00-18:00","2027-01-01":"10:00-18:00"},
+  es:"Unos treinta puestos de artesanos, muchos de productos hechos en Francia, junto a la fuente de Saint-Michel.",
+  en:"About thirty craft stalls, many with products made in France, by the Saint-Michel fountain.",s:"L'Officiel des spectacles; Still in Paris"},
+ {c:"mercado",n:"Mercado de Abbesses · Montmartre",ne:"Abbesses market · Montmartre",lat:48.8842,lng:2.3391,desde:"2026-11-27",hasta:"2027-01-03",h:"10:00-20:00",
+  es:"Unas veinte casetas de madera con ambiente de pueblo, junto al Muro de los te amo.",
+  en:"About twenty wooden stalls with a village feel, by the Wall of Love.",s:"expo.paris"},
+ {c:"mercado",n:"Muelle de la Torre Eiffel",ne:"Eiffel Tower quay",lat:48.8597,lng:2.2934,desde:"2026-12-05",hasta:"2027-01-03",h:"11:00-23:00",
+  es:"Casetas en el muelle Jacques-Chirac, al pie de la torre. Anunciado solo en prensa: confírmalo antes de ir a propósito.",
+  en:"Stalls on Quai Jacques-Chirac, at the foot of the tower. Announced only in the press: check before making a special trip.",s:"expo.paris; Paris Authority"},
+ {c:"mercado",n:"Mercado de La Défense",ne:"La Défense market",lat:48.8918,lng:2.2380,desde:"2026-11-12",hasta:"2026-12-31",h:"11:00-21:00",x:{"2026-12-31":"11:00-18:00"},
+  es:"El más grande de la región: más de trescientas casetas entre rascacielos. Línea 1 del metro. La zona festiva con pista de hielo sigue hasta el 3 de enero.",
+  en:"The largest in the region: more than three hundred stalls among skyscrapers. Metro line 1. The festive area with an ice rink runs until January 3.",s:"expo.paris"},
+ {c:"hielo",n:"Villa de invierno de Trocadéro",ne:"Trocadéro winter village",lat:48.8613,lng:2.2895,desde:"2026-12-05",hasta:"2027-01-10",h:"10:00-22:00",
+  es:"Pista de hielo frente a la Torre Eiffel y casetas de comida. La villa es gratis; la pista se paga.",
+  en:"Ice rink facing the Eiffel Tower, plus food stalls. The village is free; the rink costs extra.",s:"expo.paris; La Revue des Hôtels"},
+ {c:"hielo",n:"Grand Palais des Glaces",ne:"Grand Palais des Glaces",lat:48.8661,lng:2.3125,desde:"2026-12-12",hasta:"2027-01-06",
+  es:"La gran pista bajo el techo de vidrio del Grand Palais. Adultos, de 27 a 39 euros con patines; los boletos se compran solo en línea.",
+  en:"The giant rink beneath the glass roof of the Grand Palais. Adults, 27 to 39 euros including skates; tickets online only.",s:"Still in Paris"},
+ {c:"luces",n:"Árbol y aparadores · Galerías Lafayette",ne:"Tree and windows · Galeries Lafayette",lat:48.8736,lng:2.3313,desde:"2026-11-12",hasta:"2027-01-03",
+  es:"El árbol gigante bajo la cúpula, aparadores animados en la calle y pista de hielo en la azotea. El 1 de enero la tienda cierra, pero los aparadores se ven desde afuera.",
+  en:"The giant tree beneath the dome, animated street windows and a rooftop ice rink. The store closes on January 1, but the windows can be seen from outside.",s:"Still in Paris; Le Tourisme à Paris"},
+ {c:"luces",n:"Aparadores de Printemps",ne:"Printemps windows",lat:48.8741,lng:2.3286,desde:"2026-11-10",hasta:"2027-01-03",
+  es:"A una cuadra de Lafayette. El tema de este año es una Navidad tejida.",en:"A block from Lafayette. This year's theme is a knitted Christmas.",s:"Still in Paris"},
+ {c:"luces",n:"Luces de los Campos Elíseos",ne:"Champs-Élysées lights",lat:48.8698,lng:2.3078,desde:"2026-11-22",hasta:"2027-01-04",ht:{es:"desde las 17:00",en:"from 5 pm"},
+  es:"Unos cuatrocientos árboles iluminados, de la Concordia al Arco del Triunfo. El 31 quedan prendidas toda la noche.",
+  en:"About four hundred lit trees, from Concorde to the Arc de Triomphe. On the 31st they stay on all night.",s:"Still in Paris"},
+ {c:"sabor",n:"Vino caliente y castañas",ne:"Mulled wine and chestnuts",desde:"2026-11-12",hasta:"2027-01-06",
+  es:"En los mercados pide un vin chaud, vino caliente con especias, y marrons chauds, castañas asadas. Para niños, chocolat chaud.",
+  en:"At the markets, ask for vin chaud, mulled wine with spices, and marrons chauds, roasted chestnuts. For children, chocolat chaud.",s:"Tradición local"},
+ {c:"sabor",n:"Galette des rois",ne:"Galette des rois",desde:"2026-12-26",hasta:"2027-01-31",
+  es:"La rosca de Reyes francesa: hojaldre relleno de crema de almendra, con una figurita de porcelana adentro. Quien la encuentra se pone la corona. Se come sobre todo en enero.",
+  en:"The French Epiphany cake: puff pastry filled with almond cream, with a small porcelain charm inside. Whoever finds it wears the crown. Mostly eaten in January.",s:"Paris je t'aime"}],
+prg:[
+ {c:"mercado",n:"Mercado de la Plaza de la Ciudad Vieja",ne:"Old Town Square market",lat:50.0875,lng:14.4212,desde:"2026-11-28",hasta:"2027-01-06",h:"10:00-22:00",
+  es:"El más famoso de Praga, con el gran árbol frente a la iglesia de Týn. Sigue abierto en Año Nuevo.",en:"Prague's most famous, with the great tree facing Týn Church. It stays open over New Year.",s:"Trhy Praha, vía Around Prague; Prague Guide"},
+ {c:"mercado",n:"Mercado de la Plaza de Wenceslao",ne:"Wenceslas Square market",lat:50.0832,lng:14.4250,desde:"2026-11-28",hasta:"2027-01-06",h:"10:00-22:00",
+  es:"En la parte baja de la plaza, a cinco minutos de la Ciudad Vieja.",en:"At the lower end of the square, five minutes from the Old Town.",s:"Around Prague; Prague Guide"},
+ {c:"luces",n:"Paseo navideño del Castillo",ne:"Christmas stroll at the Castle",lat:50.0909,lng:14.4020,desde:"2026-11-28",hasta:"2027-01-03",h:"10:00-18:00",x:{"2026-12-31":null,"2027-01-01":null},
+  es:"Gratis: patios decorados, árbol en la plaza de San Jorge y nacimiento junto a San Vito. Cierra el 31 de diciembre y el 1 de enero.",en:"Free: decorated courtyards, a tree on St. George's Square and a nativity scene by St. Vitus. Closed December 31 and January 1.",s:"Prague Guide"},
+ {c:"aviso",n:"Año Nuevo sin fuegos oficiales",ne:"New Year without official fireworks",desde:"2026-12-31",hasta:"2027-01-01",pre:4,
+  es:"La ciudad no anunció fuegos artificiales, y los particulares están prohibidos en el centro histórico, con multas.",en:"The city announced no fireworks, and private ones are banned in the historic center, with fines.",s:"Prague Guide; Loudavým krokem"},
+ {c:"sabor",n:"Svařák",ne:"Svařák",desde:"2026-11-28",hasta:"2027-01-06",es:"Así se pide el vino caliente en checo. En los puestos también hay klobása, salchicha asada.",en:"That is how you order mulled wine in Czech. Stalls also sell klobása, grilled sausage.",s:"Tradición local"}],
+gdl:[
+ {c:"hielo",n:"Pista de hielo · Ilusionante",ne:"Ice rink · Ilusionante",lat:20.6768,lng:-103.3450,desde:"2026-12-11",hasta:"2027-01-06",h:"10:00-21:00",x:{"2026-12-24":null,"2026-12-25":null,"2026-12-31":null,"2027-01-01":null},
+  es:"Gratis, con préstamo de patines y turnos de veinte minutos, en la Plaza de la Liberación. Cierra el 31 de diciembre y el 1 de enero.",en:"Free, skates included, in twenty-minute turns, on Plaza de la Liberación. Closed December 31 and January 1.",s:"Mural; Crónica Jalisco; Quiero TV"},
+ {c:"luces",n:"Árbol monumental y nacimiento",ne:"Giant tree and nativity scene",lat:20.6767,lng:-103.3445,desde:"2026-12-10",hasta:"2027-01-06",
+  es:"Árbol de 23.5 metros en la Plaza de la Liberación, nacimiento monumental en el Teatro Degollado y túnel de luz. Es parte del Festival Ilusionante, gratuito.",en:"A 23.5-meter tree on Plaza de la Liberación, a giant nativity scene at the Degollado Theater and a tunnel of light. Part of the free Ilusionante festival.",s:"Crónica Jalisco"},
+ {c:"luces",n:"Rotonda iluminada",ne:"The Rotunda lit up",lat:20.67778,lng:-103.34694,desde:"2026-12-10",hasta:"2027-01-06",
+  es:"La Rotonda de los Jaliscienses Ilustres, con iluminación navideña del mismo festival.",en:"The Rotunda of Illustrious Jaliscans, with holiday lighting from the same festival.",s:"Crónica Jalisco"},
+ {c:"sabor",n:"Ponche, buñuelos y rosca de Reyes",ne:"Ponche, buñuelos and rosca de Reyes",desde:"2026-12-12",hasta:"2027-01-06",
+  es:"Ponche caliente de frutas y buñuelos en diciembre; el 6 de enero, rosca de Reyes. A quien le salga el muñequito le tocan los tamales del 2 de febrero.",en:"Hot fruit punch and buñuelos in December; on January 6, rosca de Reyes. Whoever finds the figurine brings the tamales on February 2.",s:"Tradición local"}]
 };
 
 /* ============ PARÁMETROS ============ */
@@ -724,12 +1525,12 @@ document.querySelector(".hero").addEventListener("click",()=>{if(HERO.ph.length&
 let admLayer=null;const STATS={};
 function stat(n,k){STATS[n]=STATS[n]||{v:0,t:0,d:0};STATS[n][k]++}
 function admRef(){if(st.pos&&tour.pois.some(q=>hav(st.pos,[q.lat,q.lng])<1200))return{pt:st.pos,lbl:"desde tu ubicación"};const q=tour.pois[Math.min(st.next,tour.pois.length-1)]||tour.pois[0];return{pt:[q.lat,q.lng],lbl:"desde "+q.n.es}}
-function admItems(){const ref=admRef().pt;return (PLACES[key]||[]).filter(x=>st.cats.has(x.cat)).map(x=>Object.assign({d:hav(ref,[x.lat,x.lng])},x))
+function admItems(){const ref=admRef().pt;return (PLACES[tour.city]||[]).filter(x=>st.cats.has(x.cat)).map(x=>Object.assign({d:hav(ref,[x.lat,x.lng])},x))
   .sort((a,b)=>(b.s?1:0)-(a.s?1:0)||a.d-b.d)}
 function dirUrl(x){return `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=walking`}
 function badgeOf(x){return x.s?`<span class="badge">${x.demo?"Patrocinado · demo":"Patrocinado"}</span>`:""}
 function drawAdm(){if(!admLayer)admLayer=L.layerGroup().addTo(map);admLayer.clearLayers();const L1=st.lang==="en"?"en":"es";
-  (PLACES[key]||[]).filter(x=>st.cats.has(x.cat)).forEach(x=>{const c=CATS[x.cat];
+  (PLACES[tour.city]||[]).filter(x=>st.cats.has(x.cat)).forEach(x=>{const c=CATS[x.cat];
     const m=L.marker([x.lat,x.lng],{icon:L.divIcon({className:"",html:`<div class="amk ${x.s?"sp":""}" style="--c:${c.col}">${c.ic}</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:500});
     m.bindPopup(`<b>${x.n}</b> ${badgeOf(x)}<br><small>${c[L1]}</small><br>${x[L1]}${x.demo?"":`<br><a href="${dirUrl(x)}" target="_blank" rel="noopener">Cómo llegar</a>`}`);
     m.on("click",()=>stat(x.n,"t"));m.addTo(admLayer)})}
@@ -743,16 +1544,69 @@ function renderAdm(){const L1=st.lang==="en"?"en":"es";
   $("admList").querySelectorAll(".vm").forEach(b=>b.onclick=()=>{const x=its[+b.dataset.j];stat(x.n,"t");$("adm").classList.remove("show");st.follow=false;setFind();map.setView([x.lat,x.lng],18);
     admLayer.eachLayer(m=>{const ll=m.getLatLng();if(Math.abs(ll.lat-x.lat)<1e-7&&Math.abs(ll.lng-x.lng)<1e-7)m.openPopup()})});
   $("admList").querySelectorAll(".cl").forEach(a=>a.onclick=()=>stat(a.dataset.n,"d"));
-  const sp=(PLACES[key]||[]).filter(x=>x.s);$("admStatsBody").innerHTML=`<p>Lo que vería cada negocio patrocinado: vistas en la lista, toques y clics en «Cómo llegar». Datos de esta sesión.</p>`+sp.map(x=>{const z=STATS[x.n]||{v:0,t:0,d:0};return `<div>${CATS[x.cat].ic} ${x.n}: ${z.v} vistas · ${z.t} toques · ${z.d} cómo llegar</div>`}).join("")}
+  const sp=(PLACES[tour.city]||[]).filter(x=>x.s);$("admStatsBody").innerHTML=`<p>Lo que vería cada negocio patrocinado: vistas en la lista, toques y clics en «Cómo llegar». Datos de esta sesión.</p>`+sp.map(x=>{const z=STATS[x.n]||{v:0,t:0,d:0};return `<div>${CATS[x.cat].ic} ${x.n}: ${z.v} vistas · ${z.t} toques · ${z.d} cómo llegar</div>`}).join("")}
 /* «Cerca de aquí» en el audio: una sugerencia por categoría activa a menos de 400 m.
    Lo patrocinado va primero y se anuncia como tal; los espacios demo no se narran. */
 function nearItems(p){if(!st.near||!st.cats.size)return[];const out=[];const pt=[p.lat,p.lng];
-  langsFor().forEach(l=>{const picks=[];[...st.cats].forEach(c=>{const cand=(PLACES[key]||[]).filter(x=>x.cat===c&&!x.demo).map(x=>Object.assign({d:hav(pt,[x.lat,x.lng])},x)).filter(x=>x.d<=400)
+  langsFor().forEach(l=>{const picks=[];[...st.cats].forEach(c=>{const cand=(PLACES[tour.city]||[]).filter(x=>x.cat===c&&!x.demo).map(x=>Object.assign({d:hav(pt,[x.lat,x.lng])},x)).filter(x=>x.d<=400)
       .sort((a,b)=>(b.s?1:0)-(a.s?1:0)||a.d-b.d);if(cand[0])picks.push(cand[0])});
     if(!picks.length)return;out.push({lang:l,text:l==="es"?"Cerca de aquí.":"Near here."});
     picks.forEach(x=>{const mins=Math.max(1,Math.round(x.d/WALK_MS/60));const pre=x.s?(l==="es"?"Recomendación patrocinada: ":"Sponsored recommendation: "):"";
       out.push({lang:l,text:`${pre}${x.n}, ${l==="es"?"a "+mins+(mins===1?" minuto":" minutos"):mins+(mins===1?" minute away":" minutes away")}. ${sentences(x[l])[0].trim()}`});stat(x.n,"v")})});
   return out}
+/* ---- «🎄 Temporada» ---- */
+let seaLayer=null,seaOnMap=true,seaAudio=false;
+function cityNow(c){const f=new Intl.DateTimeFormat("en-CA",{timeZone:TZ[c],year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).reduce((o,p)=>(o[p.type]=p.value,o),{});return{d:`${f.year}-${f.month}-${f.day}`,m:+f.hour*60+ +f.minute}}
+const dayN=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5);
+const MES={es:["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
+function fD(d,l){const m=MES[l][+d.slice(5,7)-1],n=+d.slice(8,10);return l==="es"?`${n} ${m}`:`${m} ${n}`}
+function hrs(x,d){if(x.x&&d in x.x)return x.x[d];const w=new Date(d+"T12:00:00Z").getUTCDay();return(x.hd&&x.hd[w])||x.h}
+const mn=t=>+t.slice(0,2)*60+ +t.slice(3,5);
+/* k: antes (aún no empieza) · hoy (vigente) · fin · abierto: true/false/null (null = sin horario) */
+function seaState(x,l){const now=cityNow(tour.city),D=now.d,es=l==="es";const T=(a,b)=>es?a:b;
+  if(D>x.hasta)return{k:"fin",t:T("Terminó el ","Ended ")+fD(x.hasta,l)};
+  if(D<x.desde){const n=dayN(x.desde)-dayN(D);return{k:"antes",soon:n<=(x.pre||0),t:n===1?T("Mañana","Tomorrow"):T(`En ${n} días`,`In ${n} days`)}}
+  const left=dayN(x.hasta)-dayN(D),fin=x.c==="fiesta"?"":(left===0?T("Último día","Last day"):left===1?T("Hoy y mañana","Today and tomorrow"):T("Hasta el ","Until ")+fD(x.hasta,l));
+  const h=hrs(x,D);if(h===null)return{k:"hoy",open:false,closed:true,t:T("Cerrado hoy","Closed today"),fin};
+  if(!h)return{k:"hoy",open:null,t:fin||T("Hoy","Today"),fin:"",ht:x.ht&&x.ht[l]};
+  const [a,b]=h.split("-");if(now.m<mn(a))return{k:"hoy",open:false,t:T("Abre a las ","Opens at ")+a,fin,h};
+  if(now.m>=mn(b)){const nd=new Date(Date.UTC(+D.slice(0,4),+D.slice(5,7)-1,+D.slice(8,10)+1)).toISOString().slice(0,10);const nh=nd<=x.hasta?hrs(x,nd):undefined;
+    return{k:"hoy",open:false,t:T("Ya cerró hoy","Closed for today"),fin:nh===null?T("Mañana no abre","Closed tomorrow"):nh?T("Mañana ","Tomorrow ")+nh.replace("-","–"):T("Fue el último día","That was the last day")}}
+  return{k:"hoy",open:true,t:T("Abierto ahora","Open now"),fin,h}}
+function seaAll(l){return(SEASON[tour.city]||[]).map(x=>({x,s:seaState(x,l)}))}
+function seaLive(o){return o.s.k==="hoy"||(o.s.k==="antes"&&o.s.soon)}
+function seaTx(o,l){const x=o.x,s=o.s;return[s.h?s.h.replace("-","–"):s.ht||"",s.fin||""].filter(Boolean).join(" · ")}
+function seaName(x,l){return l==="es"?x.n:x.ne}
+function stCls(s){return s.open===true||(s.k==="hoy"&&s.open===null)?"on":s.closed?"off":""}
+function drawSea(){if(!seaLayer)seaLayer=L.layerGroup().addTo(map);seaLayer.clearLayers();const l=st.lang==="en"?"en":"es";const all=seaAll(l).filter(seaLive);
+  $("seaBtn").textContent="🎄 Temporada"+(all.length?" · "+all.length:"");if(!seaOnMap)return;
+  all.filter(o=>o.x.lat).forEach(o=>{const x=o.x;L.marker([x.lat,x.lng],{icon:L.divIcon({className:"",html:`<div class="smk ${o.s.closed?"off":""}">${SCAT[x.c].ic}</div>`,iconSize:[32,32],iconAnchor:[16,30]}),zIndexOffset:400,title:seaName(x,l)})
+    .bindPopup(`<b>${seaName(x,l)}</b><br><span class="sst ${stCls(o.s)}">${o.s.t}</span> <small>${seaTx(o,l)}</small><br>${x[l]}<br><a href="${dirUrl(x)}" target="_blank" rel="noopener">${l==="es"?"Cómo llegar":"Directions"}</a>`).addTo(seaLayer)})}
+function seaPt(){const q=tour.pois[Math.min(st.next,tour.pois.length-1)];if(st.pos&&hav(st.pos,[q.lat,q.lng])<30000)return{pt:st.pos,lbl:"desde tu ubicación"};return{pt:[q.lat,q.lng],lbl:"desde "+q.n.es}}
+function renderSea(){const l=st.lang==="en"?"en":"es",ref=seaPt();$("seaT").textContent="🎄 Temporada · "+CITIES[tour.city];
+  const all=seaAll(l).map(o=>Object.assign(o,{d:o.x.lat?hav(ref.pt,[o.x.lat,o.x.lng]):null}));
+  const G=o=>o.s.k==="fin"?9:o.x.c==="fiesta"||o.x.c==="aviso"?0:o.x.c==="sabor"?5:o.s.closed?3:o.s.k==="antes"?4:1;
+  all.sort((a,b)=>G(a)-G(b)||(a.d||0)-(b.d||0));const live=all.filter(o=>o.s.k!=="fin"),fin=all.filter(o=>o.s.k==="fin");
+  $("seaRef").textContent=live.length?`${live.length} recomendaciones vigentes · distancias ${ref.lbl}`:"La temporada 2026-2027 ya terminó aquí. Vuelve en noviembre.";
+  const row=o=>{const x=o.x;return `<div class="pl"><div class="t"><b>${SCAT[x.c].ic} ${seaName(x,l)}</b><span class="sst ${stCls(o.s)}">${o.s.t}</span></div>
+    <div class="m">${[SCAT[x.c][l],seaTx(o,l),o.d!=null?fmtD(o.d)+(o.d<6000?" · "+fmtT(o.d)+" a pie":""):""].filter(Boolean).join(" · ")}</div><div>${x[l]}</div>
+    ${x.lat?`<div class="acts"><button class="vm" data-i="${all.indexOf(o)}">Ver en el mapa</button><a href="${dirUrl(x)}" target="_blank" rel="noopener">Cómo llegar</a></div>`:""}<div class="src">Fuente: ${x.s}</div></div>`};
+  $("seaList").innerHTML=live.map(row).join("")+(fin.length?`<details class="src"><summary>Ya terminaron (${fin.length})</summary>${fin.map(row).join("")}</details>`:"");
+  $("seaList").querySelectorAll(".vm").forEach(b=>b.onclick=()=>{const x=all[+b.dataset.i].x;$("sea").classList.remove("show");seaOnMap=true;$("seaMap").checked=true;drawSea();st.follow=false;setFind();map.setView([x.lat,x.lng],17);
+    seaLayer.eachLayer(m=>{const q=m.getLatLng();if(Math.abs(q.lat-x.lat)<1e-7&&Math.abs(q.lng-x.lng)<1e-7)m.openPopup()})})}
+function seaNear(p,l){return seaAll(l).filter(o=>o.x.lat&&seaLive(o)).map(o=>Object.assign(o,{d:hav([p.lat,p.lng],[o.x.lat,o.x.lng])})).filter(o=>o.d<=350).sort((a,b)=>a.d-b.d).slice(0,3)}
+function seaBox(p,l){const n=seaNear(p,l);if(!n.length)return"";return `<div class="seabox"><div class="m">🎄 ${l==="es"?"En temporada, muy cerca":"In season, very close"}</div>`+n.map(o=>`<div><b>${SCAT[o.x.c].ic} ${seaName(o.x,l)}</b> <span class="sst ${stCls(o.s)}">${o.s.t}</span><br><span class="m">${[seaTx(o,l),fmtD(o.d)].filter(Boolean).join(" · ")}</span></div>`).join("")+"</div>"}
+function seaItems(p){if(!seaAudio)return[];const out=[];langsFor().forEach(l=>{const n=seaNear(p,l).filter(o=>!o.s.closed).slice(0,2);if(!n.length)return;out.push({lang:l,text:l==="es"?"De temporada, muy cerca.":"In season, very close."});n.forEach(o=>out.push({lang:l,text:seaName(o.x,l)+". "+sentences(o.x[l])[0].trim()}))});return out}
+$("seaBtn").onclick=()=>{renderSea();$("sea").classList.add("show")};$("seaClose").onclick=()=>$("sea").classList.remove("show");
+$("seaMap").onchange=e=>{seaOnMap=e.target.checked;drawSea()};$("seaAud").onchange=e=>seaAudio=e.target.checked;
+setInterval(()=>{if(map&&tour)drawSeaKeep()},300000);
+/* refresca horarios cada 5 min sin cerrar un globo abierto */
+function drawSeaKeep(){let open=false;seaLayer&&seaLayer.eachLayer(m=>{if(m.isPopupOpen())open=true});if(!open)drawSea()}
+/* ---- paradas de las otras rutas de la misma ciudad (puntos grises) ---- */
+let otherLayer=null;
+function drawOthers(){if(!otherLayer)otherLayer=L.layerGroup().addTo(map);otherLayer.clearLayers();for(const k in TOURS){if(k===key||TOURS[k].city!==tour.city)continue;
+  TOURS[k].pois.forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:"",html:'<div class="odot"></div>',iconSize:[14,14],iconAnchor:[7,7]}),zIndexOffset:-300,title:p.n.es})
+    .bindPopup(()=>{const d=document.createElement("div");d.innerHTML=`<b>${p.g} ${p.n[st.lang==="en"?"en":"es"]}</b><br><small>${TOURS[k].name}</small><br><button class="btn" style="padding:6px 10px;margin-top:6px">Cambiar a esta ruta</button>`;d.querySelector("button").onclick=()=>{map.closePopup();stopSim();stopGPS();setTour(k,false);map.setView([p.lat,p.lng],16)};return d}).addTo(otherLayer))}}
 let rays=[];function drawRays(p){rays.forEach(r=>r.remove());rays=[];looks(p).forEach(it=>{if(it.at)rays.push(L.polyline([[p.lat,p.lng],it.at],{color:"#b5482a",weight:2,dashArray:"4 6"}).addTo(map))})}
 function renderLooks(p){const L1=st.lang==="en"?"en":"es";return looks(p).map(it=>{const inf=lookInfo(it,p);const ang=inf.fixed?0:(inf.rel!=null?inf.rel:inf.b);
   return `<div class="look"><span class="ar" ${inf.fixed?"":`style="transform:rotate(${ang}deg)"`}>${inf.fixed?(DICO[it.d]||"◉"):"↑"}</span><span><span class="dd">${cap(lookDir(it,p,L1))}</span> · ${it[L1]}</span></div>`}).join("")}
@@ -765,13 +1619,13 @@ function userStop(){stopSpeech();st.mute=true;if(st.sim){st.sim.hold=true;$("sta
 function openCard(i,auto){
   const p=tour.pois[i],L1=st.lang==="en"?"en":"es";st.cardOpen=i;
   $("cGl").textContent=p.g;$("cTt").textContent=(i+1)+". "+p.n[L1];
-  $("cHl").innerHTML=p.h[L1].map(x=>`<span>${x}</span>`).join("");
+  $("cHl").innerHTML=p.h[L1].map(x=>`<span>${x}</span>`).join("");$("cSea").innerHTML=seaBox(p,L1);
   const H={t:{es:"Historia",en:"History"},k:{es:"Hacia dónde mirar",en:"Where to look"},o:{es:"Qué observar",en:"What to look for"},l:{es:"Lo que saben los locales",en:"What locals know"},x:{es:"Más historia",en:"More history"}};
   $("cTx").innerHTML=blocks(p).map(k=>`<h4>${H[k][L1]}</h4>`+(k==="k"?`<div id="cLooks">${renderLooks(p)}</div>${hdg()==null?`<p class="src" id="cNoComp">${L1==="es"?"Sin brújula: direcciones según los puntos cardinales. Con la brújula del teléfono te digo izquierda o derecha.":"No compass: directions by compass points."}</p>`:""}`:langsFor().map(l=>`<p><span class="lgk">${l.toUpperCase()}</span>${p[k][l]}</p>`).join(""))).join("");
   drawRays(p);loadPhotos(p,i);
   $("cSr").textContent="Fuentes: "+p.s;
   $("card").classList.add("show");
-  if(auto&&st.auto)speakQueue(poiItems(i).concat(nearItems(p)),()=>{if(st.sim)st.sim.hold=false});
+  if(auto&&st.auto)speakQueue(poiItems(i).concat(seaItems(p),nearItems(p)),()=>{if(st.sim)st.sim.hold=false});
   else if(st.sim)st.sim.hold=false;
 }
 function closeCard(){$("card").classList.remove("show");st.cardOpen=null;rays.forEach(r=>r.remove());rays=[]}
@@ -815,17 +1669,17 @@ function onPos(pos,acc){
   for(let i=0;i<N;i++){if(st.visited.has(i))continue;const q=[tour.pois[i].lat,tour.pois[i].lng];
     /* cuenta como llegada si el punto actual o el salto desde la lectura anterior pasó dentro del radio */
     const d=Math.min(hav(pos,q),hav(prev,pos)<400?segInfo(q,prev,pos).d:1e9);
-    if(d<=R_ARRIVE&&(acc||0)<60){arrive(i);return}}
+    if(d<=(tour.pois[i].r||R_ARRIVE)&&(acc||0)<60){arrive(i);return}}
   /* historia de trayecto */
   const leg=st.next-1;
   if(leg>=0&&leg<legGeoms.length&&!st.legDone.has(leg)&&!st.mute&&!SQ.active&&!(synth&&synth.speaking)){
     const li=lineInfo(pos,legGeoms[leg]);
     const prevP=tour.pois[leg],dPrev=hav(pos,[prevP.lat,prevP.lng]),legLen=hav([prevP.lat,prevP.lng],[np.lat,np.lng]);
     /* tramos cortos: la historia se cuenta al salir de la parada anterior */
-    if(li.d<R_OFFROUTE&&((li.frac>=LEG_STORY_AT&&dNext>R_NEAR)||(legLen<2*R_NEAR+40&&dPrev>R_ARRIVE&&dNext>R_ARRIVE))){st.legDone.add(leg);closeCard();toast("En el camino…");if(st.auto)speakQueue(legItems(leg));}
+    if(li.d<R_OFFROUTE&&((li.frac>=LEG_STORY_AT&&dNext>R_NEAR)||(legLen<2*R_NEAR+40&&dPrev>(prevP.r||R_ARRIVE)&&dNext>(np.r||R_ARRIVE)))){st.legDone.add(leg);closeCard();toast("En el camino…");if(st.auto)speakQueue(legItems(leg));}
   }
   /* aproximación y desvío */
-  if(dNext<=R_NEAR&&dNext>R_ARRIVE)$("status").textContent="Casi llegas: a "+fmtD(dNext);
+  if(dNext<=R_NEAR&&dNext>(np.r||R_ARRIVE))$("status").textContent="Casi llegas: a "+fmtD(dNext);
   else{
     const ref=leg>=0?legGeoms[leg]:null;let off=null;if(ref)off=lineInfo(pos,ref).d;
     if(st.visited.size===0){
@@ -851,7 +1705,10 @@ function startGPS(){
       {enableHighAccuracy:true,maximumAge:2000,timeout:20000});
   }catch(e){$("status").textContent="Ubicación bloqueada en esta vista. Usa Simulación."}
 }
-function suggestTour(pos){let best=null;for(const k in TOURS){const p=TOURS[k].pois[0],d=hav(pos,[p.lat,p.lng]);if(!best||d<best.d)best={k,d}}if(best.k!==key&&best.d<20000){toast("Detecté que estás en "+TOURS[best.k].name.split(" · ")[0]+". Cambio a esa ruta.");setTour(best.k,true)}}
+function suggestTour(pos){let best=null,cur=1e12;for(const k in TOURS){const d=Math.min(...TOURS[k].pois.map(p=>hav(pos,[p.lat,p.lng])));if(!best||d<best.d)best={k,d};if(k===key)cur=d}
+  if(best.k===key||best.d>=20000)return;
+  if(TOURS[best.k].city!==tour.city){toast("Detecté que estás en "+CITIES[TOURS[best.k].city]+". Cambio a la ruta más cercana.");setTour(best.k,true)}
+  else if(cur-best.d>700)toast("Estás más cerca de «"+TOURS[best.k].name+"». Puedes cambiar de ruta arriba.",7000)}
 function stopGPS(){if(st.watch!=null){navigator.geolocation.clearWatch(st.watch);st.watch=null}}
 function densify(){const pts=[];legGeoms.forEach((g,i)=>{for(let j=0;j<g.length-1;j++){const a=g[j],b=g[j+1],n=Math.max(1,Math.ceil(hav(a,b)/3));for(let s=0;s<n;s++)pts.push([a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n])}});const l=tour.pois[tour.pois.length-1];pts.push([l.lat,l.lng]);return pts}
 function startSim(){
@@ -867,19 +1724,19 @@ function stopSim(keep){if(st.sim){clearInterval(st.sim.timer);st.sim=null}if(!ke
 
 /* ============ CONTROLES ============ */
 function setTour(k,keepRunning){
-  key=k;tour={name:TOURS[k].name,lang:TOURS[k].lang,pois:TOURS[k].pois.filter(p=>p.v.includes(st.ver))};$("tourSel").value=k;
+  key=k;tour={name:TOURS[k].name,lang:TOURS[k].lang,city:TOURS[k].city,pois:TOURS[k].pois.filter(p=>p.v.includes(st.ver))};$("tourSel").value=k;
   const run=st.running&&keepRunning;
   st.next=0;st.prevPos=null;st.visited=new Set();st.legDone=new Set();st.offWarned=false;closeCard();stopSpeech();
   if(toLine){toLine.remove();toLine=null}
-  drawTour();renderList();updatePanel();verInfo();if(admLayer)drawAdm();
+  drawTour();drawOthers();renderList();updatePanel();verInfo();if(admLayer)drawAdm();drawSea();
   if(!run){st.running=false;$("startBtn").textContent="Iniciar tour";$("playBtn").disabled=true}
 }
 function renderList(){$("list").innerHTML=tour.pois.map((p,i)=>`<div class="${st.visited.has(i)?"done":""}" data-i="${i}"><span class="k">${st.visited.has(i)?"✓":i+1}</span><span>${p.n[st.lang==="en"?"en":"es"]}<br><small style="color:var(--mut)">${p.h[st.lang==="en"?"en":"es"].join(" · ")}</small></span></div>`).join("");
   $("list").querySelectorAll("div").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;st.follow=false;setFind();map.setView([tour.pois[i].lat,tour.pois[i].lng],18);openCard(i,false)})}
-$("tourSel").innerHTML=Object.keys(TOURS).map(k=>`<option value="${k}">${TOURS[k].name}</option>`).join("");
+$("tourSel").innerHTML=Object.keys(CITIES).map(c=>`<optgroup label="${CITIES[c]}">`+Object.keys(TOURS).filter(k=>TOURS[k].city===c).map(k=>`<option value="${k}">${TOURS[k].name}</option>`).join("")+"</optgroup>").join("");
 $("tourSel").onchange=e=>{stopSim();setTour(e.target.value,false);stopGPS()};
 $("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("modeSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.mode=b.dataset.m;if(st.running){stopSim();stopGPS();st.mode==="gps"?startGPS():startSim()}};
-$("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("langSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.lang=b.dataset.l;updatePanel();renderList();verInfo()};
+$("langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("langSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.lang=b.dataset.l;updatePanel();renderList();verInfo();drawSea()};
 $("verSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("verSeg").children].forEach(x=>x.classList.toggle("on",x===b));st.ver=b.dataset.v;stopSim();stopGPS();setTour(key,false);$("status").textContent="Versión "+b.textContent.toLowerCase()+" lista. Pulsa «Iniciar tour».";};
 function verInfo(){let d=0;const P=tour.pois;for(let i=0;i<P.length-1;i++)d+=hav([P[i].lat,P[i].lng],[P[i+1].lat,P[i+1].lng]);
   let w=0;P.forEach(p=>blocks(p).forEach(k=>{if(k==='k')looks(p).forEach(it=>w+=it.es.split(/\s+/).length+2);else w+=p[k].es.split(/\s+/).length}));P.slice(1).forEach(p=>w+=p.w.es.split(/\s+/).length);
@@ -906,7 +1763,10 @@ $("startBtn").onclick=()=>{
   st.mode==="gps"?startGPS():startSim();updatePanel();
 };
 if(synth&&synth.onvoiceschanged!==undefined)synth.onvoiceschanged=()=>voicesReady=true;
-initMap();setTour("gdl",false);
+initMap();
+/* abre en la ciudad del usuario según la zona horaria del teléfono; si no coincide, Guadalajara */
+let ini="gdl";try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone;if(z===TZ.par)ini="par1";else if(z===TZ.prg)ini="prg"}catch(e){}
+const qr=(location.hash||"").slice(1);setTour(TOURS[qr]?qr:ini,false);
 </script>
 </body>
 </html>
